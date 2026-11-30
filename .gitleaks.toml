@@ -1,0 +1,26 @@
+# Configuration of gitleaks (https://github.com/gitleaks/gitleaks), the secret scanner run by the pre-commit hook in
+# .githooks/pre-commit. It extends the default rules, and only silences known false positives.
+# Requires gitleaks >= 8.25.0, the version that introduced [[allowlists]].
+
+title = "taxonomy-model-application"
+
+[extend]
+useDefault = true
+
+# The taxonomy CSV files (data sets and test data) are full of ids and hashes that the generic-api-key rule mistakes for
+# keys. Only that rule is silenced there, the rules that detect specific secrets (GCP, AWS, private keys, ...) still apply.
+[[allowlists]]
+description = "Ids and hashes in taxonomy CSV files"
+targetRules = ["generic-api-key"]
+paths = [
+  '''^data-sets/csv/''',
+  '''(^|/)_test_data_/''',
+]
+
+# Placeholders in documentation and examples, e.g. "Authorization: Bearer YOUR_ACCESS_TOKEN".
+[[allowlists]]
+description = "Documentation placeholders"
+regexTarget = "secret"
+regexes = [
+  '''^YOUR_[A-Z_]+$''',
+]

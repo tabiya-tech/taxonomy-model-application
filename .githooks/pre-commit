@@ -1,0 +1,28 @@
+#!/usr/bin/env bash
+# Scans the staged changes for secrets with gitleaks, and aborts the commit when one is found.
+# Enable the hooks of this repository with: git config core.hooksPath .githooks
+
+MIN_VERSION="8.25.0"
+REPO_ROOT="$(git rev-parse --show-toplevel)"
+
+if ! command -v gitleaks >/dev/null 2>&1; then
+  echo "pre-commit: gitleaks is not installed, install it with 'brew install gitleaks'" >&2
+  echo "or see https://github.com/gitleaks/gitleaks#installing" >&2
+  exit 1
+fi
+
+version="$(gitleaks version | sed 's/^v//')"
+if [[ "$(printf '%s\n%s\n' "${MIN_VERSION}" "${version}" | sort -V | head -n1)" != "${MIN_VERSION}" ]]; then
+  echo "pre-commit: gitleaks ${version} is too old, ${MIN_VERSION} or later is required" >&2
+  exit 1
+fi
+
+if ! gitleaks git --pre-commit --staged --redact --no-banner --verbose \
+  --config "${REPO_ROOT}/.gitleaks.toml" \
+  --gitleaks-ignore-path "${REPO_ROOT}/.gitleaksignore" \
+  "${REPO_ROOT}"; then
+  echo "" >&2
+  echo "pre-commit: gitleaks found a secret in the staged changes, remove it before committing." >&2
+  echo "If it is a false positive, add it to .gitleaks.toml or its fingerprint to .gitleaksignore." >&2
+  exit 1
+fi

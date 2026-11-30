@@ -1,0 +1,5 @@
+# Findings of gitleaks that were reviewed and accepted, one fingerprint per line (commit:file:rule:line).
+
+# The Cognito app client secret, hard coded in 2024 and since read from the environment. The frontend sends it from
+# the browser, so it is public by design and its presence in the history exposes nothing more.
+9df18c941527497eaccaf947690e5204cef9c232:frontend/src/auth/constants.ts:generic-api-key:4
