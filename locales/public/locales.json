@@ -25,6 +25,11 @@
     "UUID": "86117f78-0211-458f-8b7e-4a2aef319e49"
   },
   {
+    "name": "Honduras",
+    "shortCode": "HN",
+    "UUID": "ed1afa90-0c29-44ac-8fa2-46d2746c8b64"
+  },
+  {
     "name": "Kenya (English)",
     "shortCode": "KE-en",
     "UUID": "d39a2669-1b09-41dd-8d13-250628cfa9ec"
