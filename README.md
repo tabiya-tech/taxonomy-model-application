@@ -91,6 +91,23 @@ You can find the configuration in the **[.prettierrc.json](@tabiya/prettier-conf
 > **Note:**  
 For Intellij IDEA, if you make any changes to the prettier config file, you many have to restart your IDE to make sure the changes are applied, before you can format the code using the IDE's formatting function.
 
+### Secret Scanning
+
+A pre-commit hook scans the staged changes with **[gitleaks](https://github.com/gitleaks/gitleaks)** and aborts the
+commit when it finds a secret, e.g. an API key or a cloud credential. Enable it once per clone:
+
+1. Install gitleaks 8.25.0 or later, e.g. `brew install gitleaks`, see [installing](https://github.com/gitleaks/gitleaks#installing).
+2. Point git to the hooks of the repository, at the project's root directory:
+   ```bash
+   git config core.hooksPath .githooks
+   ```
+
+The rules are configured in [.gitleaks.toml](.gitleaks.toml). A false positive is silenced there, or by adding its
+fingerprint to [.gitleaksignore](.gitleaksignore). Never bypass the hook with `--no-verify` to commit a real secret: a
+secret that was committed must be rotated, even if the commit is removed later.
+
+To scan the whole history of the repository, run `gitleaks git` at the project's root directory.
+
 ### Conventional Commits
 
 Please follow the **[Conventional Commits](https://www.conventionalcommits.org/)** format for your commit messages.

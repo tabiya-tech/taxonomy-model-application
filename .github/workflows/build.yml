@@ -11,6 +11,10 @@ on:
         value: ${{ jobs.build-backend.outputs.version-info }}
 
 jobs:
+  # Secret scanning
+  secret-scan:
+    uses: ./.github/workflows/secret-scan.yml
+
   # API Specifications
   build-api-specs:
     uses: ./.github/workflows/build-api-specs.yml
