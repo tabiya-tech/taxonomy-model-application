@@ -23,6 +23,11 @@ import { getRepositoryRegistry } from "server/repositoryRegistry/repositoryRegis
 import { toModelReference } from "modelInfo/modelInfoReference";
 import { ObjectTypes } from "esco/common/objectTypes";
 import { IOccupationHierarchyRepository } from "esco/occupationHierarchy/occupationHierarchyRepository";
+import { INewOccupationHierarchyPairSpec } from "esco/occupationHierarchy/occupationHierarchy.types";
+import {
+  isNewOccupationHierarchyPairSpecValid,
+  isParentChildCodeConsistent,
+} from "esco/occupationHierarchy/occupationHierarchyValidation";
 import { IEntityEmbeddingRepository } from "embeddings/entityEmbeddings/entityEmbeddingRepository";
 import { IOccupationGroupEmbeddingDoc } from "embeddings/entityEmbeddings/entityEmbedding.types";
 import { IEmbeddingProcessStateRepository } from "embeddings/embeddingProcessState/embeddingProcessStateRepository";
@@ -233,20 +238,42 @@ export class OccupationGroupService implements IOccupationGroupService {
     }
 
     const parent = await this.occupationGroupRepository.findById(params.parentId);
-    if (!parent || parent.modelId !== params.modelId) {
+    if (!parent || parent.modelId !== params.modelId || parent.groupType !== params.parentType) {
       throw new SetOccupationGroupParentError(SetOccupationGroupParentErrorCode.PARENT_NOT_FOUND);
     }
 
-    await this.occupationHierarchyRepository.createMany(params.modelId, [
-      {
-        childId: params.childId,
-        childType: child.groupType,
-        parentId: params.parentId,
-        parentType: params.parentType,
-      },
+    const spec: INewOccupationHierarchyPairSpec = {
+      childId: params.childId,
+      childType: child.groupType,
+      parentId: params.parentId,
+      parentType: params.parentType,
+    };
+
+    const existingIds = new Map<string, ObjectTypes[]>([
+      [params.parentId, [parent.groupType]],
+      [params.childId, [child.groupType]],
+    ]);
+    const idToCode = new Map<string, { type: ObjectTypes; code: string }[]>([
+      [params.parentId, [{ type: parent.groupType, code: parent.code }]],
+      [params.childId, [{ type: child.groupType, code: child.code }]],
     ]);
 
-    return parent;
+    if (
+      !isNewOccupationHierarchyPairSpecValid(spec, existingIds) ||
+      !isParentChildCodeConsistent(spec.parentType, spec.parentId, spec.childType, spec.childId, idToCode)
+    ) {
+      throw new SetOccupationGroupParentError(SetOccupationGroupParentErrorCode.PARENT_CHILD_CODE_INCONSISTENT);
+    }
+
+    const updatedPair = await this.occupationHierarchyRepository.replaceParent(params.modelId, spec);
+    if (!updatedPair) {
+      const createdPairs = await this.occupationHierarchyRepository.createMany(params.modelId, [spec]);
+      if (createdPairs.length === 0) {
+        throw new SetOccupationGroupParentError(SetOccupationGroupParentErrorCode.PARENT_CHILD_CODE_INCONSISTENT);
+      }
+    }
+
+    return (await this.occupationGroupRepository.findById(params.parentId)) ?? parent;
   }
 
   async update(id: string, modelId: string, spec: IUpdateOccupationGroupSpec): Promise<IOccupationGroup | null> {

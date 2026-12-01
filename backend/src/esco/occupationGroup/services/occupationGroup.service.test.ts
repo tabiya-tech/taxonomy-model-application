@@ -4,6 +4,7 @@ import {
   OccupationGroupLanguageValidationError,
   OccupationGroupModelValidationError,
   SetOccupationGroupParentError,
+  SetOccupationGroupParentErrorCode,
 } from "./occupationGroup.service.type";
 import {
   ModelForOccupationGroupValidationErrorCode,
@@ -75,6 +76,7 @@ describe("Test the OccupationGroupService", () => {
       occupationGroupModel: undefined as never,
       occupationModel: undefined as never,
       createMany: jest.fn(),
+      replaceParent: jest.fn(),
       findAll: jest.fn(),
     } as unknown as jest.Mocked<IOccupationHierarchyRepository>;
 
@@ -1480,17 +1482,34 @@ describe("Test the OccupationGroupService", () => {
         ...getIOccupationGroupMockData(1),
         id: givenChildId,
         modelId: givenModelId,
+        code: "12",
         groupType: ObjectTypes.ISCOGroup,
       };
       const mockParent: IOccupationGroup = {
         ...getIOccupationGroupMockData(2),
         id: givenParentId,
         modelId: givenModelId,
+        code: "1",
+        groupType: ObjectTypes.ISCOGroup,
+      };
+      const mockRefreshedParent: IOccupationGroup = {
+        ...mockParent,
+        children: [
+          {
+            id: givenChildId,
+            UUID: mockChild.UUID,
+            code: mockChild.code,
+            preferredLabel: mockChild.preferredLabel,
+            objectType: ObjectTypes.ISCOGroup,
+          },
+        ],
       };
 
       mockRepository.findById.mockResolvedValueOnce(mockChild);
       mockRepository.findById.mockResolvedValueOnce(mockParent);
-      mockOccupationHierarchyRepository.createMany.mockResolvedValue([]);
+      mockRepository.findById.mockResolvedValueOnce(mockRefreshedParent);
+      mockOccupationHierarchyRepository.replaceParent.mockResolvedValue(null);
+      mockOccupationHierarchyRepository.createMany.mockResolvedValue([{} as never]);
 
       const actual = await service.setParent({
         childId: givenChildId,
@@ -1501,6 +1520,12 @@ describe("Test the OccupationGroupService", () => {
 
       expect(mockRepository.findById).toHaveBeenCalledWith(givenChildId);
       expect(mockRepository.findById).toHaveBeenCalledWith(givenParentId);
+      expect(mockOccupationHierarchyRepository.replaceParent).toHaveBeenCalledWith(givenModelId, {
+        childId: givenChildId,
+        childType: mockChild.groupType,
+        parentId: givenParentId,
+        parentType: givenParentType,
+      });
       expect(mockOccupationHierarchyRepository.createMany).toHaveBeenCalledWith(givenModelId, [
         {
           childId: givenChildId,
@@ -1509,6 +1534,49 @@ describe("Test the OccupationGroupService", () => {
           parentType: givenParentType,
         },
       ]);
+      expect(actual).toEqual(mockRefreshedParent);
+    });
+
+    test("should replace an existing parent without calling createMany", async () => {
+      const givenChildId = getMockStringId(1);
+      const givenParentId = getMockStringId(2);
+      const givenModelId = "model-id";
+      const givenParentType = ObjectTypes.ISCOGroup;
+
+      const mockChild: IOccupationGroup = {
+        ...getIOccupationGroupMockData(1),
+        id: givenChildId,
+        modelId: givenModelId,
+        code: "12",
+        groupType: ObjectTypes.ISCOGroup,
+      };
+      const mockParent: IOccupationGroup = {
+        ...getIOccupationGroupMockData(2),
+        id: givenParentId,
+        modelId: givenModelId,
+        code: "1",
+        groupType: ObjectTypes.ISCOGroup,
+      };
+
+      mockRepository.findById.mockResolvedValueOnce(mockChild);
+      mockRepository.findById.mockResolvedValueOnce(mockParent);
+      mockRepository.findById.mockResolvedValueOnce(mockParent);
+      mockOccupationHierarchyRepository.replaceParent.mockResolvedValue({} as never);
+
+      const actual = await service.setParent({
+        childId: givenChildId,
+        parentId: givenParentId,
+        parentType: givenParentType,
+        modelId: givenModelId,
+      });
+
+      expect(mockOccupationHierarchyRepository.replaceParent).toHaveBeenCalledWith(givenModelId, {
+        childId: givenChildId,
+        childType: mockChild.groupType,
+        parentId: givenParentId,
+        parentType: givenParentType,
+      });
+      expect(mockOccupationHierarchyRepository.createMany).not.toHaveBeenCalled();
       expect(actual).toEqual(mockParent);
     });
 
@@ -1605,6 +1673,104 @@ describe("Test the OccupationGroupService", () => {
       ).rejects.toThrow(SetOccupationGroupParentError);
     });
 
+    test("should throw SetOccupationGroupParentError when parent groupType does not match parentType", async () => {
+      const givenChildId = getMockStringId(1);
+      const givenParentId = getMockStringId(2);
+      const mockChild: IOccupationGroup = {
+        ...getIOccupationGroupMockData(1),
+        id: givenChildId,
+        modelId: "model-id",
+        code: "12",
+        groupType: ObjectTypes.ISCOGroup,
+      };
+      const mockParent: IOccupationGroup = {
+        ...getIOccupationGroupMockData(2),
+        id: givenParentId,
+        modelId: "model-id",
+        code: "1",
+        groupType: ObjectTypes.LocalGroup,
+      };
+      mockRepository.findById.mockResolvedValueOnce(mockChild);
+      mockRepository.findById.mockResolvedValueOnce(mockParent);
+
+      await expect(
+        service.setParent({
+          childId: givenChildId,
+          parentId: givenParentId,
+          parentType: ObjectTypes.ISCOGroup,
+          modelId: "model-id",
+        })
+      ).rejects.toThrow(new SetOccupationGroupParentError(SetOccupationGroupParentErrorCode.PARENT_NOT_FOUND));
+    });
+
+    test("should throw SetOccupationGroupParentError with PARENT_CHILD_CODE_INCONSISTENT when codes are inconsistent", async () => {
+      const givenChildId = getMockStringId(1);
+      const givenParentId = getMockStringId(2);
+      const mockChild: IOccupationGroup = {
+        ...getIOccupationGroupMockData(1),
+        id: givenChildId,
+        modelId: "model-id",
+        code: "99",
+        groupType: ObjectTypes.ISCOGroup,
+      };
+      const mockParent: IOccupationGroup = {
+        ...getIOccupationGroupMockData(2),
+        id: givenParentId,
+        modelId: "model-id",
+        code: "1",
+        groupType: ObjectTypes.ISCOGroup,
+      };
+      mockRepository.findById.mockResolvedValueOnce(mockChild);
+      mockRepository.findById.mockResolvedValueOnce(mockParent);
+
+      await expect(
+        service.setParent({
+          childId: givenChildId,
+          parentId: givenParentId,
+          parentType: ObjectTypes.ISCOGroup,
+          modelId: "model-id",
+        })
+      ).rejects.toThrow(
+        new SetOccupationGroupParentError(SetOccupationGroupParentErrorCode.PARENT_CHILD_CODE_INCONSISTENT)
+      );
+      expect(mockOccupationHierarchyRepository.replaceParent).not.toHaveBeenCalled();
+      expect(mockOccupationHierarchyRepository.createMany).not.toHaveBeenCalled();
+    });
+
+    test("should throw SetOccupationGroupParentError when createMany returns empty array", async () => {
+      const givenChildId = getMockStringId(1);
+      const givenParentId = getMockStringId(2);
+      const mockChild: IOccupationGroup = {
+        ...getIOccupationGroupMockData(1),
+        id: givenChildId,
+        modelId: "model-id",
+        code: "12",
+        groupType: ObjectTypes.ISCOGroup,
+      };
+      const mockParent: IOccupationGroup = {
+        ...getIOccupationGroupMockData(2),
+        id: givenParentId,
+        modelId: "model-id",
+        code: "1",
+        groupType: ObjectTypes.ISCOGroup,
+      };
+      mockRepository.findById.mockResolvedValueOnce(mockChild);
+      mockRepository.findById.mockResolvedValueOnce(mockParent);
+      mockOccupationHierarchyRepository.replaceParent.mockResolvedValue(null);
+      mockOccupationHierarchyRepository.createMany.mockResolvedValue([]);
+
+      await expect(
+        service.setParent({
+          childId: givenChildId,
+          parentId: givenParentId,
+          parentType: ObjectTypes.ISCOGroup,
+          modelId: "model-id",
+        })
+      ).rejects.toThrow(
+        new SetOccupationGroupParentError(SetOccupationGroupParentErrorCode.PARENT_CHILD_CODE_INCONSISTENT)
+      );
+    });
+
     test("should throw when occupationHierarchyRepository.createMany fails", async () => {
       const givenChildId = getMockStringId(1);
       const givenParentId = getMockStringId(2);
@@ -1612,14 +1778,19 @@ describe("Test the OccupationGroupService", () => {
         ...getIOccupationGroupMockData(1),
         id: givenChildId,
         modelId: "model-id",
+        code: "12",
+        groupType: ObjectTypes.ISCOGroup,
       };
       const mockParent: IOccupationGroup = {
         ...getIOccupationGroupMockData(2),
         id: givenParentId,
         modelId: "model-id",
+        code: "1",
+        groupType: ObjectTypes.ISCOGroup,
       };
       mockRepository.findById.mockResolvedValueOnce(mockChild);
       mockRepository.findById.mockResolvedValueOnce(mockParent);
+      mockOccupationHierarchyRepository.replaceParent.mockResolvedValue(null);
       mockOccupationHierarchyRepository.createMany.mockRejectedValue(new Error("DB error"));
 
       await expect(

@@ -27,13 +27,22 @@ describe("Test the occupationGroup parent module", () => {
     expect(occupationGroupPOSTParentModule.default.POST.Schemas.Request.Payload).toBeDefined();
     expect(occupationGroupPOSTParentModule.default.POST.Schemas.Response.Payload).toBeDefined();
   });
-  test("The export module matches the snapshot", () => {
+
+  test("The occupationGroup PUT parent module can be required via the index", async () => {
     // GIVEN the module
     // WHEN the module is required via the index
-    expect(async () => {
-      // THEN Check if the module can be required without error
-      const occupationGroupGETParentModule = await import("./");
-      expect(occupationGroupGETParentModule.default).toMatchSnapshot();
-    }).not.toThrowError();
+    const occupationGroupPUTParentModule = await import("./");
+
+    // THEN check if Schemas is defined in it
+    expect(occupationGroupPUTParentModule.default.PUT.Schemas.Request.Payload).toBeDefined();
+    expect(occupationGroupPUTParentModule.default.PUT.Schemas.Response.Payload).toBeDefined();
+  });
+  test("The export module matches the snapshot", async () => {
+    // GIVEN the module
+    // WHEN the module is required via the index
+    const occupationGroupParentModule = await import("./");
+
+    // THEN check if the module export matches the snapshot
+    expect(occupationGroupParentModule.default).toMatchSnapshot();
   });
 });
