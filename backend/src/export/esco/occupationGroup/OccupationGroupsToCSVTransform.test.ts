@@ -14,6 +14,15 @@ import { IOccupationGroupWithTranslations } from "esco/occupationGroup/_shared/O
 import { ITranslatedStringDoc, TranslatedStringKey } from "common/language/translatedString.types";
 import { translatedValueReplacer } from "common/language/translatedFields";
 
+/**
+ * The error callback passed to stream.pipeline runs asynchronously, after the consumer's promise has rejected.
+ * Flush it so that its console.error call happens before the test ends, otherwise Jest reports
+ * "Cannot log after tests are done".
+ */
+const flushPipelineErrorCallback = async (): Promise<void> => {
+  await new Promise((resolve) => setImmediate(resolve));
+};
+
 const OccupationGroupRepository = jest.spyOn(getRepositoryRegistry(), "OccupationGroup", "get");
 
 const ENGLISH = LanguageAPISpecs.Helpers.getLanguageByShortCode("en")!;
@@ -224,6 +233,9 @@ describe("OccupationGroupsDoc2csvTransform", () => {
           }
         }).rejects.toThrow(givenError);
 
+        // AND the pipeline's error callback has run
+        await flushPipelineErrorCallback();
+
         // THEN the error should be logged
         const expectedErrorMessage = "Transforming ESCO occupationGroups to CSV failed";
         expect(console.error).toHaveBeenCalledWith(
@@ -257,6 +269,9 @@ describe("OccupationGroupsDoc2csvTransform", () => {
           }
         }).rejects.toThrowError("Failed to transform OccupationGroup to CSV row");
 
+        // AND the pipeline's error callback has run
+        await flushPipelineErrorCallback();
+
         // THEN the error should be logged
         const expectedLoggedItem = JSON.stringify(transformFunctionSpy.mock.calls[0][0], translatedValueReplacer, 2);
 
@@ -264,6 +279,13 @@ describe("OccupationGroupsDoc2csvTransform", () => {
           expect.toMatchErrorWithCause(
             `Failed to transform OccupationGroup to CSV row: ${expectedLoggedItem}`,
             givenError.message
+          )
+        );
+        // AND the pipeline callback should log the wrapped error as well
+        expect(console.error).toHaveBeenCalledWith(
+          expect.toMatchErrorWithCause(
+            "Transforming ESCO occupationGroups to CSV failed",
+            `Failed to transform OccupationGroup to CSV row: ${expectedLoggedItem}`
           )
         );
         // AND the stream should end
