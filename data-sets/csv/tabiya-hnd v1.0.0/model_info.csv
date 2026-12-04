@@ -1,0 +1,20 @@
+"UUIDHISTORY","NAME","LOCALE","LANGUAGES","DESCRIPTION","VERSION","RELEASED","RELEASENOTES","CREATEDAT","UPDATEDAT"
+"a15302ee-41c6-44f9-835c-96e200b7a872
+8bcdc47f-a0a9-44b5-9069-b2aad9f825e3
+2b2ce2c5-8ad1-47cc-89fa-280dce8f5fd3
+c2c4a7c2-e895-4e28-a369-90081859b499
+7e245bcb-f564-4bba-9ba3-68184164d250
+1ea8093e-819d-4321-bcf6-61d4f6093c82
+4ed45ec6-6235-40a3-acec-f65cae78611a
+2e00af88-dc74-43e1-a0e0-caed41c95bce","Tabiya Honduras (ESCO 1.1.1)","HN","en
+es","This model builds on [Tabiya (ESCO v1.1.1) v3.0.0](urn:tabiya:model:8bcdc47f-a0a9-44b5-9069-b2aad9f825e3), with adjustments for the Honduran labour market. Labels are in English and Spanish, and include job titles as they are used in Honduras.
+
+See the release notes for more details.","v1.0.0","false","### Version 1.0.0
+
+The model is based on [Tabiya (ESCO v1.1.1) v3.0.0](urn:tabiya:model:8bcdc47f-a0a9-44b5-9069-b2aad9f825e3), with English and Spanish labels.
+
+- Add Honduran job titles as Spanish alternative labels to 23 occupations, for example *pulpero/pulpera*, *vendedor/vendedora de baleadas*, *mototaxista* and *operario/operaria de maquila textil*. Each new Spanish alternative label has a matching English alternative label. Masculine and feminine forms of the same title are joined in one label.
+
+- Mark the ESCO occupations that received Honduran labels as localized: **3423.1.2.3 specialised outdoor animator**, **4222.1 customer contact centre information clerk**, **5211.1 market vendor**, **5212.1 street food vendor**, **5221.1 retail entrepreneur**, **6222.1 fisheries boatman**, **7126.14 water network operative**, **7314.2 production potter**, **7317.2 basketmaker**, **7512.1 baker**, **7513.1 dairy products maker**, **8153.1 sewing machine operator**, **8160.45 miller**, **8212.2.3 wire harness assembler**, **9211.1 fruit and vegetable picker**, **9216.2 aquaculture harvesting worker**, **9321.2 hand packer**.
+
+- Add Honduran labels to the local occupations **5249_1 online seller**, **6112_2 tree crop farmer**, **6310_1 field crop subsistence farmer**, **6320_1 livestock subsistence farmer**, **6330_1 mixed crop subsistence farmer**, **8321_1 motorcycle driver**.","2026-11-30T00:51:29.286Z","2026-11-30T00:51:29.286Z"
