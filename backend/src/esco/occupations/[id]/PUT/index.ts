@@ -1,6 +1,6 @@
 import { APIGatewayProxyEvent } from "aws-lambda";
 import { APIGatewayProxyResult } from "aws-lambda/trigger/api-gateway-proxy";
-import { errorResponse, responseJSON, StatusCodes } from "server/httpUtils";
+import { errorResponsePUT, responseJSON, StatusCodes } from "server/httpUtils";
 import { getServiceRegistry } from "server/serviceRegistry/serviceRegistry";
 
 import AuthAPISpecs from "api-specifications/auth";
@@ -113,7 +113,7 @@ export class OccupationPUTController {
     }
 
     if (payload.modelId !== params.modelId) {
-      return errorResponse(
+      return errorResponsePUT(
         StatusCodes.BAD_REQUEST,
         OccupationAPISpecs.Occupation.PUT.Errors.Status400.ErrorCodes.INVALID_MODEL_ID,
         "modelId in payload does not match modelId in path",
@@ -144,7 +144,7 @@ export class OccupationPUTController {
       const service = getServiceRegistry().occupation;
       const updatedOccupation = await service.update(params.id, params.modelId, spec);
       if (!updatedOccupation) {
-        return errorResponse(
+        return errorResponsePUT(
           StatusCodes.NOT_FOUND,
           OccupationAPISpecs.Occupation.PUT.Errors.Status404.ErrorCodes.OCCUPATION_NOT_FOUND,
           "Occupation not found",
@@ -156,7 +156,7 @@ export class OccupationPUTController {
       console.error("Failed to update occupation:", error);
 
       if (error instanceof OccupationLanguageValidationError) {
-        return errorResponse(
+        return errorResponsePUT(
           StatusCodes.BAD_REQUEST,
           OccupationAPISpecs.Occupation.PUT.Errors.Status400.ErrorCodes.UNSUPPORTED_LANGUAGE,
           `Field '${error.field}' uses a language not available in this model`,
@@ -167,28 +167,28 @@ export class OccupationPUTController {
       if (error instanceof OccupationModelValidationError) {
         switch (error.code) {
           case ModelForOccupationValidationErrorCode.MODEL_NOT_FOUND_BY_ID:
-            return errorResponse(
+            return errorResponsePUT(
               StatusCodes.NOT_FOUND,
               OccupationAPISpecs.Occupation.PUT.Errors.Status404.ErrorCodes.MODEL_NOT_FOUND,
               "Model not found by the provided ID",
               ""
             );
           case ModelForOccupationValidationErrorCode.MODEL_IS_RELEASED:
-            return errorResponse(
+            return errorResponsePUT(
               StatusCodes.BAD_REQUEST,
               OccupationAPISpecs.Occupation.PUT.Errors.Status400.ErrorCodes.UNABLE_TO_ALTER_RELEASED_MODEL,
               "Cannot update occupations in a released model",
               ""
             );
           case ModelForOccupationValidationErrorCode.FAILED_TO_FETCH_FROM_DB:
-            return errorResponse(
+            return errorResponsePUT(
               StatusCodes.INTERNAL_SERVER_ERROR,
               OccupationAPISpecs.Occupation.PUT.Errors.Status500.ErrorCodes.DB_FAILED_TO_UPDATE_OCCUPATION,
               "Failed to fetch the model details from the DB",
               ""
             );
           default:
-            return errorResponse(
+            return errorResponsePUT(
               StatusCodes.INTERNAL_SERVER_ERROR,
               OccupationAPISpecs.Occupation.PUT.Errors.Status500.ErrorCodes.DB_FAILED_TO_UPDATE_OCCUPATION,
               "Failed to update the occupation in the DB",
@@ -196,7 +196,7 @@ export class OccupationPUTController {
             );
         }
       } else {
-        return errorResponse(
+        return errorResponsePUT(
           StatusCodes.INTERNAL_SERVER_ERROR,
           OccupationAPISpecs.Occupation.PUT.Errors.Status500.ErrorCodes.DB_FAILED_TO_UPDATE_OCCUPATION,
           "Failed to update the occupation in the DB",

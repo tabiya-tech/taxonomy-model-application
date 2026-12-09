@@ -10,7 +10,7 @@ import {
 } from "esco/skillGroup/services/skillGroup.service.type";
 import { Routes } from "routes.constant";
 import { getResourcesBaseUrl } from "server/config/config";
-import { errorResponse, responseJSON, StatusCodes } from "server/httpUtils";
+import { errorResponsePUT, responseJSON, StatusCodes } from "server/httpUtils";
 import { getServiceRegistry } from "server/serviceRegistry/serviceRegistry";
 import { extractAndValidateIdParams } from "../../_shared/params";
 import { parseAndValidatePUTRequest } from "./request";
@@ -103,7 +103,7 @@ export class SkillGroupPUTController {
     }
 
     if (payload.modelId !== params.modelId) {
-      return errorResponse(
+      return errorResponsePUT(
         StatusCodes.BAD_REQUEST,
         SkillGroupAPISpecs.SkillGroup.PUT.Errors.Response.Status400.ErrorCodes.INVALID_MODEL_ID,
         "modelId in payload does not match modelId in path",
@@ -126,7 +126,7 @@ export class SkillGroupPUTController {
       const service = getServiceRegistry().skillGroup;
       const updatedSkillGroup = await service.update(params.id, params.modelId, spec);
       if (!updatedSkillGroup) {
-        return errorResponse(
+        return errorResponsePUT(
           StatusCodes.NOT_FOUND,
           SkillGroupAPISpecs.SkillGroup.PUT.Errors.Response.Status404.ErrorCodes.SKILL_GROUP_NOT_FOUND,
           "Skill group not found",
@@ -138,7 +138,7 @@ export class SkillGroupPUTController {
       console.error("Failed to update skill group:", error);
 
       if (error instanceof SkillGroupLanguageValidationError) {
-        return errorResponse(
+        return errorResponsePUT(
           StatusCodes.BAD_REQUEST,
           SkillGroupAPISpecs.SkillGroup.PUT.Errors.Response.Status400.ErrorCodes.UNSUPPORTED_LANGUAGE,
           `Field '${error.field}' uses a language not available in this model`,
@@ -149,28 +149,28 @@ export class SkillGroupPUTController {
       if (error instanceof SkillGroupModelValidationError) {
         switch (error.code) {
           case ModelForSkillGroupValidationErrorCode.MODEL_NOT_FOUND_BY_ID:
-            return errorResponse(
+            return errorResponsePUT(
               StatusCodes.NOT_FOUND,
               SkillGroupAPISpecs.SkillGroup.PUT.Errors.Response.Status404.ErrorCodes.MODEL_NOT_FOUND,
               "Model not found by the provided ID",
               ""
             );
           case ModelForSkillGroupValidationErrorCode.MODEL_IS_RELEASED:
-            return errorResponse(
+            return errorResponsePUT(
               StatusCodes.BAD_REQUEST,
               SkillGroupAPISpecs.SkillGroup.PUT.Errors.Response.Status400.ErrorCodes.UNABLE_TO_ALTER_RELEASED_MODEL,
               "Cannot update skill groups in a released model",
               ""
             );
           case ModelForSkillGroupValidationErrorCode.FAILED_TO_FETCH_FROM_DB:
-            return errorResponse(
+            return errorResponsePUT(
               StatusCodes.INTERNAL_SERVER_ERROR,
               SkillGroupAPISpecs.SkillGroup.PUT.Errors.Response.Status500.ErrorCodes.DB_FAILED_TO_UPDATE_SKILL_GROUP,
               "Failed to fetch the model details from the DB",
               ""
             );
           default:
-            return errorResponse(
+            return errorResponsePUT(
               StatusCodes.INTERNAL_SERVER_ERROR,
               SkillGroupAPISpecs.SkillGroup.PUT.Errors.Response.Status500.ErrorCodes.DB_FAILED_TO_UPDATE_SKILL_GROUP,
               "Failed to update the skill group in the DB",
@@ -179,7 +179,7 @@ export class SkillGroupPUTController {
         }
       }
 
-      return errorResponse(
+      return errorResponsePUT(
         StatusCodes.INTERNAL_SERVER_ERROR,
         SkillGroupAPISpecs.SkillGroup.PUT.Errors.Response.Status500.ErrorCodes.DB_FAILED_TO_UPDATE_SKILL_GROUP,
         "Failed to update the skill group in the DB",

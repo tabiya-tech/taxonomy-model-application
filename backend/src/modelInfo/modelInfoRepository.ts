@@ -1,6 +1,12 @@
 import mongoose from "mongoose";
 import { randomUUID } from "crypto";
-import { IModelInfo, IModelInfoDoc, IModelInfoReference, INewModelInfoSpec } from "./modelInfo.types";
+import {
+  IModelInfo,
+  IModelInfoDoc,
+  IModelInfoReference,
+  INewModelInfoSpec,
+  IUpdateModelInfoSpec,
+} from "./modelInfo.types";
 import { populateImportProcessStateOptions } from "./populateImportProcessStateOptions";
 import { populateExportProcessStateOptions } from "./populateExportProcessStateOptions";
 import { populateEmbeddingProcessStateOptions } from "./populateEmbeddingProcessStateOptions";
@@ -76,6 +82,30 @@ export interface IModelRepository {
    * Rejects with an error if the operation fails.
    */
   releaseModel(modelId: string, releaseNotes?: string): Promise<IModelInfo | null>;
+
+  /**
+   * Replaces the editable metadata of a ModelInfo entry.
+   *
+   * The update is conditional on the model currently being unreleased and its availableLanguages and updatedAt still
+   * matching the caller's last read. This prevents overwriting any concurrent model update. Whether the new
+   * availableLanguages list is an allowed transition (it must not drop a language the model already carries) and
+   * whether UUIDHistory includes the model's current UUID are rules of PUT /models/{modelId}.
+   * Assumes modelId is already a valid ObjectId - the caller is responsible for that validation.
+   *
+   * @param {string} modelId - The id of the model to replace. Must be a valid ObjectId.
+   * @param {IUpdateModelInfoSpec} update - The six editable fields to write.
+   * @param {string[]} expectedAvailableLanguages - The model's availableLanguages value from the caller's read.
+   * @param {Date} expectedUpdatedAt - The model's updatedAt value from the caller's read.
+   * @return {Promise<IModelInfo|null>} - A Promise that resolves to the updated ModelInfo entry, or null if no
+   * model exists with the given id and expected state (it doesn't exist, is released, or changed since it was read).
+   * Rejects with an error if the operation fails, including validation of the languages and UUIDHistory.
+   */
+  replaceModelMetadata(
+    modelId: string,
+    update: IUpdateModelInfoSpec,
+    expectedAvailableLanguages: string[],
+    expectedUpdatedAt: Date
+  ): Promise<IModelInfo | null>;
 
   /**
    * Replaces the languages a ModelInfo entry declares it carries data in.
@@ -250,6 +280,46 @@ export class ModelRepository implements IModelRepository {
       return modelInfos.map((modelInfo) => modelInfo.toObject());
     } catch (e: unknown) {
       const err = new Error("ModelInfoRepository.getModelsByIds: getModelsByIds failed", { cause: e });
+      console.error(err);
+      throw err;
+    }
+  }
+
+  async replaceModelMetadata(
+    modelId: string,
+    update: IUpdateModelInfoSpec,
+    expectedAvailableLanguages: string[],
+    expectedUpdatedAt: Date
+  ): Promise<IModelInfo | null> {
+    try {
+      const modelInfo = await this.Model.findOneAndUpdate(
+        {
+          _id: modelId,
+          released: false,
+          availableLanguages: expectedAvailableLanguages,
+          updatedAt: expectedUpdatedAt,
+        },
+        {
+          $set: {
+            name: update.name,
+            description: update.description,
+            locale: update.locale,
+            availableLanguages: update.availableLanguages,
+            license: update.license,
+            UUIDHistory: update.UUIDHistory,
+          },
+        },
+        { new: true, runValidators: true }
+      )
+        .populate([
+          populateImportProcessStateOptions,
+          populateExportProcessStateOptions,
+          populateEmbeddingProcessStateOptions,
+        ])
+        .exec();
+      return modelInfo != null ? modelInfo.toObject() : null;
+    } catch (e: unknown) {
+      const err = new Error("ModelInfoRepository.replaceModelMetadata: replaceModelMetadata failed", { cause: e });
       console.error(err);
       throw err;
     }
