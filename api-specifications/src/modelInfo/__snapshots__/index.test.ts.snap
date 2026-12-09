@@ -1092,6 +1092,7 @@ exports[`Test the modelInfo module The export module matches the snapshot 1`] = 
           "Status400": {
             "ErrorCodes": {
               "AVAILABLE_LANGUAGES_REMOVAL_NOT_SUPPORTED": "AVAILABLE_LANGUAGES_REMOVAL_NOT_SUPPORTED",
+              "UUID_HISTORY_DOES_NOT_MATCH_STORED_HISTORY": "UUID_HISTORY_DOES_NOT_MATCH_STORED_HISTORY",
               "UUID_HISTORY_MISSING_CURRENT_UUID": "UUID_HISTORY_MISSING_CURRENT_UUID",
             },
           },

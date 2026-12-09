@@ -3,6 +3,7 @@ import "_test_utilities/consoleMock";
 
 import Ajv, { ValidateFunction } from "ajv";
 import addFormats from "ajv-formats";
+import { APIGatewayProxyEvent } from "aws-lambda";
 import { randomUUID } from "crypto";
 import { Connection } from "mongoose";
 
@@ -48,12 +49,12 @@ function getValidPutBody(model: IModelInfo, overrides: Partial<IUpdateModelInfoS
     },
     availableLanguages: model.availableLanguages,
     license: getTestString(ModelInfoAPISpecs.Constants.LICENSE_MAX_LENGTH),
-    UUIDHistory: [model.UUID],
+    UUIDHistory: model.UUIDHistory,
     ...overrides,
   };
 }
 
-function getEvent(modelId: string, requestContext: object, body: object) {
+function getEvent(modelId: string, requestContext: object, body: object): APIGatewayProxyEvent {
   return {
     httpMethod: HTTP_VERBS.PUT,
     path: `/models/${modelId}`,
@@ -62,7 +63,7 @@ function getEvent(modelId: string, requestContext: object, body: object) {
       "Content-Type": "application/json",
     },
     requestContext,
-  };
+  } as never;
 }
 
 describe("Test for the PUT model handler with a DB", () => {
@@ -107,7 +108,6 @@ describe("Test for the PUT model handler with a DB", () => {
     });
     const givenEvent = getEvent(givenModel.id, usersRequestContext.MODEL_MANAGER, givenBody);
 
-    // @ts-ignore
     const actualResponse = await modelInstanceHandler(givenEvent);
 
     expect(actualResponse.statusCode).toEqual(StatusCodes.OK);
@@ -142,7 +142,6 @@ describe("Test for the PUT model handler with a DB", () => {
     const givenBody = getValidPutBody(givenModel, { description: "", license: "" });
     const givenEvent = getEvent(givenModel.id, usersRequestContext.MODEL_MANAGER, givenBody);
 
-    // @ts-ignore
     const actualResponse = await modelInstanceHandler(givenEvent);
 
     expect(actualResponse.statusCode).toEqual(StatusCodes.OK);
@@ -169,7 +168,6 @@ describe("Test for the PUT model handler with a DB", () => {
       })
     );
 
-    // @ts-ignore
     const actualResponse = await modelInstanceHandler(givenEvent);
 
     expect(actualResponse.statusCode).toEqual(StatusCodes.BAD_REQUEST);
@@ -188,7 +186,6 @@ describe("Test for the PUT model handler with a DB", () => {
       getValidPutBody(givenModel, { UUIDHistory: [randomUUID()] })
     );
 
-    // @ts-ignore
     const actualResponse = await modelInstanceHandler(givenEvent);
 
     expect(actualResponse.statusCode).toEqual(StatusCodes.BAD_REQUEST);
@@ -197,11 +194,28 @@ describe("Test for the PUT model handler with a DB", () => {
     );
   });
 
+  test("PUT should preserve the stored UUIDHistory and reject a request that drops an entry", async () => {
+    const givenModel = await createModelInDB();
+    const givenEvent = getEvent(
+      givenModel.id,
+      usersRequestContext.MODEL_MANAGER,
+      getValidPutBody(givenModel, { UUIDHistory: [givenModel.UUID] })
+    );
+
+    const actualResponse = await modelInstanceHandler(givenEvent);
+
+    expect(actualResponse.statusCode).toEqual(StatusCodes.BAD_REQUEST);
+    expect(JSON.parse(actualResponse.body).errorCode).toEqual(
+      ModelInfoAPISpecs.ModelInfo.PUT.Enums.Response.Status400.ErrorCodes.UUID_HISTORY_DOES_NOT_MATCH_STORED_HISTORY
+    );
+    const actualPersistedModel = await getRepositoryRegistry().modelInfo.getModelById(givenModel.id);
+    expect(actualPersistedModel?.UUIDHistory).toEqual(givenModel.UUIDHistory);
+  });
+
   test("PUT should respond with the FORBIDDEN status code if the user is not a model manager", async () => {
     const givenModel = await createModelInDB();
     const givenEvent = getEvent(givenModel.id, usersRequestContext.REGISTED_USER, getValidPutBody(givenModel));
 
-    // @ts-ignore
     const actualResponse = await modelInstanceHandler(givenEvent);
 
     expect(actualResponse.statusCode).toEqual(StatusCodes.FORBIDDEN);
@@ -214,7 +228,6 @@ describe("Test for the PUT model handler with a DB", () => {
     await getRepositoryRegistry().modelInfo.releaseModel(givenModel.id);
     const givenEvent = getEvent(givenModel.id, usersRequestContext.MODEL_MANAGER, getValidPutBody(givenModel));
 
-    // @ts-ignore
     const actualResponse = await modelInstanceHandler(givenEvent);
 
     expect(actualResponse.statusCode).toEqual(StatusCodes.CONFLICT);
@@ -237,7 +250,6 @@ describe("Test for the PUT model handler with a DB", () => {
       UUIDHistory: [randomUUID()],
     });
 
-    // @ts-ignore
     const actualResponse = await modelInstanceHandler(givenEvent);
 
     expect(actualResponse.statusCode).toEqual(StatusCodes.NOT_FOUND);

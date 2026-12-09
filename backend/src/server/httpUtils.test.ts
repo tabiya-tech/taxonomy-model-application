@@ -11,6 +11,7 @@ import {
   errorResponseGET,
   errorResponsePATCH,
   errorResponsePOST,
+  errorResponsePUT,
   response,
   setRequestOrigin,
   STD_ERRORS_RESPONSES,
@@ -351,6 +352,62 @@ describe("test the errorResponsePATCH function", () => {
     });
     addFormats(ajv);
     const validateResponse = ajv.compile(ErrorAPISpecs.Schemas.PATCH.Payload);
+    validateResponse(JSON.parse(result.body));
+    expect(validateResponse.errors).toBeNull();
+  });
+});
+
+describe("test the errorResponsePUT function", () => {
+  test("should return correct response for an error", () => {
+    // GIVEN a status code
+    const givenStatusCode = 500;
+    // AND some error details
+    const givenError: ErrorAPISpecs.Types.PUT = {
+      errorCode: ErrorAPISpecs.Constants.PUT.ErrorCodes.INVALID_JSON_SCHEMA,
+      message: "message",
+      details: "details",
+    };
+
+    // WHEN errorResponsePUT is invoked for the given status and error
+    const result = errorResponsePUT(givenStatusCode, givenError.errorCode, givenError.message, givenError.details);
+
+    // THEN expect statusCode to be
+    expect(result.statusCode).toEqual(givenStatusCode);
+    // AND body to be a json string of the given error
+    expect(result.body).toEqual(JSON.stringify(givenError));
+    // AND the body should validate against the APIErrorPUT schema
+    const ajv = new Ajv({
+      validateSchema: true,
+      strict: true,
+      allErrors: true,
+    });
+    addFormats(ajv);
+    const validateResponse = ajv.compile(ErrorAPISpecs.Schemas.PUT.Payload);
+    validateResponse(JSON.parse(result.body));
+    expect(validateResponse.errors).toBeNull();
+  });
+
+  test.each([
+    ["undefined", undefined],
+    ["null", null],
+  ])("should replace %s message and details with empty strings", (_description, value) => {
+    // GIVEN an error with missing message and details
+    const givenError: ErrorAPISpecs.Types.PUT = {
+      errorCode: ErrorAPISpecs.Constants.PUT.ErrorCodes.INVALID_JSON_SCHEMA,
+      // @ts-ignore
+      message: value,
+      // @ts-ignore
+      details: value,
+    };
+
+    // WHEN errorResponsePUT is invoked
+    const result = errorResponsePUT(500, givenError.errorCode, givenError.message, givenError.details);
+
+    // THEN missing message and details are normalized to empty strings
+    expect(result.body).toEqual(JSON.stringify({ ...givenError, message: "", details: "" }));
+    const ajv = new Ajv({ validateSchema: true, strict: true, allErrors: true });
+    addFormats(ajv);
+    const validateResponse = ajv.compile(ErrorAPISpecs.Schemas.PUT.Payload);
     validateResponse(JSON.parse(result.body));
     expect(validateResponse.errors).toBeNull();
   });
