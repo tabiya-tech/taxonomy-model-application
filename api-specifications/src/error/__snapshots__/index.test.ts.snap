@@ -341,7 +341,6 @@ exports[`Test the error module The export module matches the snapshot 1`] = `
             "INVALID_PARENT_ID",
             "INVALID_PARENT_TYPE",
             "PARENT_CHILD_CODE_INCONSISTENT",
-            "MODEL_IS_RELEASED",
             "PARENT_NOT_FOUND",
             "MODEL_NOT_FOUND",
             "DB_FAILED_TO_UPDATE_OCCUPATION_GROUP_PARENT",
