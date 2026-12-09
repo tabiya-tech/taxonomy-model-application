@@ -218,11 +218,23 @@ namespace ErrorTypes {
   export interface PUT {
     errorCode:
       | ErrorConstants.Common.ErrorCodes
-      | ErrorConstants.POST.ErrorCodes
+      | ErrorConstants.PUT.ErrorCodes
       | ModelInfo.ModelInfo.PUT.Enums.Response.Status400.ErrorCodes
       | ModelInfo.ModelInfo.PUT.Enums.Response.Status404.ErrorCodes
       | ModelInfo.ModelInfo.PUT.Enums.Response.Status409.ErrorCodes
-      | ModelInfo.ModelInfo.PUT.Enums.Response.Status500.ErrorCodes;
+      | ModelInfo.ModelInfo.PUT.Enums.Response.Status500.ErrorCodes
+      | OccupationGroupAPI.OccupationGroup.PUT.Errors.Response.Status400.ErrorCodes
+      | OccupationGroupAPI.OccupationGroup.PUT.Errors.Response.Status404.ErrorCodes
+      | OccupationGroupAPI.OccupationGroup.PUT.Errors.Response.Status500.ErrorCodes
+      | OccupationAPI.Occupation.PUT.Errors.Status400.ErrorCodes
+      | OccupationAPI.Occupation.PUT.Errors.Status404.ErrorCodes
+      | OccupationAPI.Occupation.PUT.Errors.Status500.ErrorCodes
+      | SkillGroupAPI.SkillGroup.PUT.Errors.Response.Status400.ErrorCodes
+      | SkillGroupAPI.SkillGroup.PUT.Errors.Response.Status404.ErrorCodes
+      | SkillGroupAPI.SkillGroup.PUT.Errors.Response.Status500.ErrorCodes
+      | SkillsAPI.Skill.PUT.Errors.Status400.ErrorCodes
+      | SkillsAPI.Skill.PUT.Errors.Status404.ErrorCodes
+      | SkillsAPI.Skill.PUT.Errors.Status500.ErrorCodes;
     message: string;
     details: string;
   }

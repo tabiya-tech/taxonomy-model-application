@@ -8,6 +8,7 @@ import ErrorTypes from "./types";
 import ErrorSchemaPOST from "./schema.POST";
 import ErrorSchemaGET from "./schema.GET";
 import ErrorSchemaPATCH from "./schema.PATCH";
+import ErrorSchemaPUT from "./schema.PUT";
 
 /**
  * This file should be imported in the following way
@@ -34,6 +35,9 @@ namespace ErrorSchemas {
   }
   export namespace PATCH {
     export const Payload = ErrorSchemaPATCH;
+  }
+  export namespace PUT {
+    export const Payload = ErrorSchemaPUT;
   }
 }
 

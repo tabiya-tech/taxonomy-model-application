@@ -1,6 +1,6 @@
 import { APIGatewayProxyEvent } from "aws-lambda";
 import { APIGatewayProxyResult } from "aws-lambda/trigger/api-gateway-proxy";
-import { errorResponse, responseJSON, StatusCodes } from "server/httpUtils";
+import { errorResponsePUT, responseJSON, StatusCodes } from "server/httpUtils";
 import { getServiceRegistry } from "server/serviceRegistry/serviceRegistry";
 
 import AuthAPISpecs from "api-specifications/auth";
@@ -107,7 +107,7 @@ export class SkillPUTController {
     }
 
     if (payload.modelId !== params.modelId) {
-      return errorResponse(
+      return errorResponsePUT(
         StatusCodes.BAD_REQUEST,
         SkillAPISpecs.Skill.PUT.Errors.Status400.ErrorCodes.INVALID_MODEL_ID,
         "modelId in payload does not match modelId in path",
@@ -133,7 +133,7 @@ export class SkillPUTController {
       const service = getServiceRegistry().skill;
       const updatedSkill = await service.update(params.id, params.modelId, spec);
       if (!updatedSkill) {
-        return errorResponse(
+        return errorResponsePUT(
           StatusCodes.NOT_FOUND,
           SkillAPISpecs.Skill.PUT.Errors.Status404.ErrorCodes.SKILL_NOT_FOUND,
           "Skill not found",
@@ -145,7 +145,7 @@ export class SkillPUTController {
       console.error("Failed to update skill:", error);
 
       if (error instanceof SkillLanguageValidationError) {
-        return errorResponse(
+        return errorResponsePUT(
           StatusCodes.BAD_REQUEST,
           SkillAPISpecs.Skill.PUT.Errors.Status400.ErrorCodes.UNSUPPORTED_LANGUAGE,
           `Field '${error.field}' uses a language not available in this model`,
@@ -156,28 +156,28 @@ export class SkillPUTController {
       if (error instanceof SkillModelValidationError) {
         switch (error.code) {
           case ModelForSkillValidationErrorCode.MODEL_NOT_FOUND_BY_ID:
-            return errorResponse(
+            return errorResponsePUT(
               StatusCodes.NOT_FOUND,
               SkillAPISpecs.Skill.PUT.Errors.Status404.ErrorCodes.MODEL_NOT_FOUND,
               "Model not found by the provided ID",
               ""
             );
           case ModelForSkillValidationErrorCode.MODEL_IS_RELEASED:
-            return errorResponse(
+            return errorResponsePUT(
               StatusCodes.BAD_REQUEST,
               SkillAPISpecs.Skill.PUT.Errors.Status400.ErrorCodes.UNABLE_TO_ALTER_RELEASED_MODEL,
               "Cannot update skills in a released model",
               ""
             );
           case ModelForSkillValidationErrorCode.FAILED_TO_FETCH_FROM_DB:
-            return errorResponse(
+            return errorResponsePUT(
               StatusCodes.INTERNAL_SERVER_ERROR,
               SkillAPISpecs.Skill.PUT.Errors.Status500.ErrorCodes.DB_FAILED_TO_UPDATE_SKILL,
               "Failed to fetch the model details from the DB",
               ""
             );
           default:
-            return errorResponse(
+            return errorResponsePUT(
               StatusCodes.INTERNAL_SERVER_ERROR,
               SkillAPISpecs.Skill.PUT.Errors.Status500.ErrorCodes.DB_FAILED_TO_UPDATE_SKILL,
               "Failed to update the skill in the DB",
@@ -185,7 +185,7 @@ export class SkillPUTController {
             );
         }
       } else {
-        return errorResponse(
+        return errorResponsePUT(
           StatusCodes.INTERNAL_SERVER_ERROR,
           SkillAPISpecs.Skill.PUT.Errors.Status500.ErrorCodes.DB_FAILED_TO_UPDATE_SKILL,
           "Failed to update the skill in the DB",

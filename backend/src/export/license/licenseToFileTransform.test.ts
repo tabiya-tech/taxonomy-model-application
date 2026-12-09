@@ -51,7 +51,7 @@ function setupModelInfoRepositoryMock(findByIdFn: () => IModelInfo | null) {
     getHistory: jest.fn(),
     getModelsByIds: jest.fn(),
     releaseModel: jest.fn(),
-    replaceModel: jest.fn(),
+    replaceModelMetadata: jest.fn(),
     updateAvailableLanguages: jest.fn(),
   };
   ModelInfoRepository.mockReturnValue(mockModelInfoRepository);
