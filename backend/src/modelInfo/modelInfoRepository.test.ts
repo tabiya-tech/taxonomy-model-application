@@ -857,7 +857,9 @@ describe("Test the Model Repository with an in-memory mongodb", () => {
         givenExistingModel.updatedAt
       );
 
-      await expect(actualPromise).rejects.toThrow("ModelInfoRepository.replaceModelMetadata: replaceModelMetadata failed");
+      await expect(actualPromise).rejects.toThrow(
+        "ModelInfoRepository.replaceModelMetadata: replaceModelMetadata failed"
+      );
       const actualPersistedModel = await repository.getModelById(givenExistingModel.id);
       expect(actualPersistedModel).toEqual(givenExistingModel);
     });
