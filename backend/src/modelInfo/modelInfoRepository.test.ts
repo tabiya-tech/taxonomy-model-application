@@ -2,7 +2,7 @@
 import "_test_utilities/consoleMock";
 
 import { getMockStringId } from "_test_utilities/mockMongoId";
-import { Connection } from "mongoose";
+import { Connection, Types } from "mongoose";
 import { ModelRepository } from "./modelInfoRepository";
 import { randomUUID } from "crypto";
 import { getTestString } from "_test_utilities/getMockRandomData";
@@ -14,7 +14,7 @@ import { getTestConfiguration } from "_test_utilities/getTestConfiguration";
 import ModelInfoAPISpecs from "api-specifications/modelInfo";
 import LocaleAPISpecs from "api-specifications/locale";
 import LanguageAPISpecs from "api-specifications/language";
-import { IModelInfo, INewModelInfoSpec, IUpdateModelInfoSpec } from "./modelInfo.types";
+import { IModelInfo, IModelInfoDoc, INewModelInfoSpec, IUpdateModelInfoSpec } from "./modelInfo.types";
 import ImportProcessStateAPISpecs from "api-specifications/importProcessState/";
 import ExportProcessStateApiSpecs from "api-specifications/exportProcessState";
 import { TestDBConnectionFailureNoSetup } from "_test_utilities/testDBConnectionFaillure";
@@ -662,7 +662,7 @@ describe("Test the Model Repository with an in-memory mongodb", () => {
     });
   });
 
-  describe("Test replaceModel()", () => {
+  describe("Test replaceModelMetadata()", () => {
     function getUpdateSpec(existingModel: IModelInfo): IUpdateModelInfoSpec {
       return {
         name: getTestString(ModelInfoAPISpecs.Constants.NAME_MAX_LENGTH),
@@ -682,10 +682,11 @@ describe("Test the Model Repository with an in-memory mongodb", () => {
       const givenExistingModel = await repository.create(getNewModelInfoSpec());
       const givenUpdate = getUpdateSpec(givenExistingModel);
 
-      const actualUpdatedModel = await repository.replaceModel(
+      const actualUpdatedModel = await repository.replaceModelMetadata(
         givenExistingModel.id,
         givenUpdate,
-        givenExistingModel.availableLanguages
+        givenExistingModel.availableLanguages,
+        givenExistingModel.updatedAt
       );
 
       expect(actualUpdatedModel).toEqual({
@@ -709,10 +710,11 @@ describe("Test the Model Repository with an in-memory mongodb", () => {
         license: "",
       };
 
-      const actualUpdatedModel = await repository.replaceModel(
+      const actualUpdatedModel = await repository.replaceModelMetadata(
         givenExistingModel.id,
         givenUpdate,
-        givenExistingModel.availableLanguages
+        givenExistingModel.availableLanguages,
+        givenExistingModel.updatedAt
       );
 
       expect(actualUpdatedModel).toEqual({
@@ -737,18 +739,74 @@ describe("Test the Model Repository with an in-memory mongodb", () => {
         ...getUpdateSpec(givenExistingModel),
         availableLanguages: givenExistingModel.availableLanguages,
       };
-      const actualUpdatedModel = await repository.replaceModel(
+      const actualUpdatedModel = await repository.replaceModelMetadata(
         givenExistingModel.id,
         staleUpdate,
-        givenExistingModel.availableLanguages
+        givenExistingModel.availableLanguages,
+        givenExistingModel.updatedAt
       );
 
       expect(actualUpdatedModel).toBeNull();
       expect((await repository.getModelById(givenExistingModel.id))?.availableLanguages).toEqual(currentLanguages);
     });
 
+    const concurrentChanges: Array<[string, (model: IModelInfo) => Partial<IModelInfoDoc>]> = [
+      ["name", () => ({ name: getTestString(ModelInfoAPISpecs.Constants.NAME_MAX_LENGTH) })],
+      ["description", () => ({ description: getTestString(ModelInfoAPISpecs.Constants.DESCRIPTION_MAX_LENGTH) })],
+      ["license", () => ({ license: getTestString(ModelInfoAPISpecs.Constants.LICENSE_MAX_LENGTH) })],
+      [
+        "locale",
+        () => ({
+          locale: {
+            UUID: randomUUID(),
+            name: getTestString(LocaleAPISpecs.Constants.NAME_MAX_LENGTH),
+            shortCode: getTestString(LocaleAPISpecs.Constants.LOCALE_SHORTCODE_MAX_LENGTH),
+          },
+        }),
+      ],
+      ["UUID", () => ({ UUID: randomUUID() })],
+      ["UUIDHistory", (model) => ({ UUIDHistory: [...model.UUIDHistory, randomUUID()] })],
+      ["version", () => ({ version: getTestString(ModelInfoAPISpecs.Constants.VERSION_MAX_LENGTH) })],
+      ["releaseNotes", () => ({ releaseNotes: getTestString(ModelInfoAPISpecs.Constants.RELEASE_NOTES_MAX_LENGTH) })],
+      ["importProcessState", () => ({ importProcessState: new Types.ObjectId() })],
+    ];
+
+    test.each(concurrentChanges)(
+      "Should reject a stale replacement after %s changes concurrently and preserve the stored model",
+      async (_property, getConcurrentChanges) => {
+        // GIVEN a model was read before one of its fields changed
+        const givenExistingModel = await repository.create(getNewModelInfoSpec());
+        const givenConcurrentUpdatedAt = new Date(givenExistingModel.updatedAt.getTime() + 1_000);
+        const givenConcurrentChanges = getConcurrentChanges(givenExistingModel);
+        await repository.Model.findOneAndUpdate(
+          { _id: givenExistingModel.id },
+          { $set: { ...givenConcurrentChanges, updatedAt: givenConcurrentUpdatedAt } },
+          { runValidators: true, timestamps: false }
+        ).exec();
+        const givenModelAfterConcurrentChange = await repository.getModelById(givenExistingModel.id);
+        if (givenModelAfterConcurrentChange === null) {
+          throw new Error("Expected the model to exist after the concurrent update");
+        }
+        const givenStaleUpdate = getUpdateSpec(givenExistingModel);
+
+        // WHEN the stale replacement uses the timestamp from the earlier read
+        const actualUpdatedModel = await repository.replaceModelMetadata(
+          givenExistingModel.id,
+          givenStaleUpdate,
+          givenExistingModel.availableLanguages,
+          givenExistingModel.updatedAt
+        );
+
+        // THEN expect the stale replacement to return null
+        expect(actualUpdatedModel).toBeNull();
+        // AND expect the concurrent model state to remain unchanged
+        const actualPersistedModel = await repository.getModelById(givenExistingModel.id);
+        expect(actualPersistedModel).toEqual(givenModelAfterConcurrentChange);
+      }
+    );
+
     test("Should return null if the model does not exist", async () => {
-      const actualUpdatedModel = await repository.replaceModel(
+      const actualUpdatedModel = await repository.replaceModelMetadata(
         getMockStringId(999),
         {
           name: getTestString(10),
@@ -762,7 +820,8 @@ describe("Test the Model Repository with an in-memory mongodb", () => {
           license: getTestString(10),
           UUIDHistory: [randomUUID()],
         },
-        [LanguageAPISpecs.Constants.FALLBACK_LANGUAGE.shortCode]
+        [LanguageAPISpecs.Constants.FALLBACK_LANGUAGE.shortCode],
+        new Date()
       );
 
       expect(actualUpdatedModel).toBeNull();
@@ -772,10 +831,11 @@ describe("Test the Model Repository with an in-memory mongodb", () => {
       const givenExistingModel = await repository.create(getNewModelInfoSpec());
       const givenReleasedModel = await repository.releaseModel(givenExistingModel.id, getTestString(10));
 
-      const actualUpdatedModel = await repository.replaceModel(
+      const actualUpdatedModel = await repository.replaceModelMetadata(
         givenExistingModel.id,
         getUpdateSpec(givenExistingModel),
-        givenExistingModel.availableLanguages
+        givenExistingModel.availableLanguages,
+        givenExistingModel.updatedAt
       );
 
       expect(actualUpdatedModel).toBeNull();
@@ -790,19 +850,20 @@ describe("Test the Model Repository with an in-memory mongodb", () => {
       const givenExistingModel = await repository.create(getNewModelInfoSpec());
       const givenUpdate = { ...getUpdateSpec(givenExistingModel), availableLanguages: givenValue };
 
-      const actualPromise = repository.replaceModel(
+      const actualPromise = repository.replaceModelMetadata(
         givenExistingModel.id,
         givenUpdate,
-        givenExistingModel.availableLanguages
+        givenExistingModel.availableLanguages,
+        givenExistingModel.updatedAt
       );
 
-      await expect(actualPromise).rejects.toThrow("ModelInfoRepository.replaceModel: replaceModel failed");
+      await expect(actualPromise).rejects.toThrow("ModelInfoRepository.replaceModelMetadata: replaceModelMetadata failed");
       const actualPersistedModel = await repository.getModelById(givenExistingModel.id);
       expect(actualPersistedModel).toEqual(givenExistingModel);
     });
 
     TestDBConnectionFailureNoSetup((repositoryRegistryUnderTest) => {
-      return repositoryRegistryUnderTest.modelInfo.replaceModel(
+      return repositoryRegistryUnderTest.modelInfo.replaceModelMetadata(
         getMockStringId(1),
         {
           name: getTestString(10),
@@ -816,7 +877,8 @@ describe("Test the Model Repository with an in-memory mongodb", () => {
           license: getTestString(10),
           UUIDHistory: [randomUUID()],
         },
-        [LanguageAPISpecs.Constants.FALLBACK_LANGUAGE.shortCode]
+        [LanguageAPISpecs.Constants.FALLBACK_LANGUAGE.shortCode],
+        new Date()
       );
     });
   });

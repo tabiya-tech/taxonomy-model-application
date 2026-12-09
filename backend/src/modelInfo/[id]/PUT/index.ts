@@ -3,7 +3,7 @@ import { APIGatewayProxyEvent, APIGatewayProxyResult } from "aws-lambda";
 import ModelInfoAPISpecs from "api-specifications/modelInfo";
 import ErrorAPISpecs from "api-specifications/error";
 import AuthAPISpecs from "api-specifications/auth";
-import { errorResponse, responseJSON, StatusCodes } from "server/httpUtils";
+import { errorResponsePUT, responseJSON, StatusCodes } from "server/httpUtils";
 import { validateEvent } from "common/validations/validateRequest";
 import { parsePath } from "common/parsePath/parsePath";
 import { RoleRequired } from "auth/authorizer";
@@ -33,7 +33,8 @@ import { IModelInfo, IUpdateModelInfoSpec } from "modelInfo/modelInfo.types";
  *         languages to the ones the model already declares, it may not drop any of them: removing a language is
  *         out of scope and a request that does not carry every language of the model is rejected with a 400.
  *
- *         `UUIDHistory` must include the model's current UUID. That check is applied after the model is loaded.
+ *         `UUIDHistory` must match the model's stored UUID history exactly, with the current UUID first. That check is
+ *         applied after the model is loaded.
  *       security:
  *        - api_key: []
  *        - jwt_auth: []
@@ -59,7 +60,7 @@ import { IModelInfo, IUpdateModelInfoSpec } from "modelInfo/modelInfo.types";
  *         '400':
  *           description: |
  *             Failed to replace the model, e.g. because the request drops a language the model carries data in,
- *             or because UUIDHistory does not include the model's current UUID.
+ *             or because UUIDHistory does not match the model's stored history.
  *             Additional information can be found in the response body.
  *           content:
  *             application/json:
@@ -101,9 +102,9 @@ export class ModelPUTHandler {
 
     const { modelId } = parsePath<{ modelId?: string }>(Routes.MODEL_ROUTE, event.path);
     if (!modelId) {
-      return errorResponse(
+      return errorResponsePUT(
         StatusCodes.BAD_REQUEST,
-        ErrorAPISpecs.Constants.ErrorCodes.INVALID_JSON_SCHEMA,
+        ErrorAPISpecs.Constants.PUT.ErrorCodes.INVALID_JSON_SCHEMA,
         "modelId is missing in the path",
         JSON.stringify({ path: event.path })
       );
@@ -136,26 +137,14 @@ export class ModelPUTHandler {
         UUIDHistory: payload.UUIDHistory,
       };
 
-      let replacedModel: IModelInfo | null = null;
-      let dbError: Error | null = null;
-
-      try {
-        replacedModel = await modelRepository.replaceModel(modelId, update, currentModel.availableLanguages);
-      } catch (error) {
-        dbError = error as Error;
-      }
+      const replacedModel = await modelRepository.replaceModelMetadata(
+        modelId,
+        update,
+        currentModel.availableLanguages,
+        currentModel.updatedAt
+      );
 
       if (replacedModel === null) {
-        if (dbError) {
-          // A DB error occurred
-          return errorResponse(
-            StatusCodes.INTERNAL_SERVER_ERROR,
-            ModelInfoAPISpecs.ModelInfo.PUT.Enums.Response.Status500.ErrorCodes.DB_FAILED_TO_UPDATE_MODEL,
-            "Failed to update the model in the DB",
-            ""
-          );
-        }
-
         const existingModel = await modelRepository.getModelById(modelId);
         if (existingModel === null) {
           return this.modelNotFound(modelId);
@@ -172,7 +161,7 @@ export class ModelPUTHandler {
       return responseJSON(StatusCodes.OK, transform(replacedModel, getResourcesBaseUrl(), uuidHistoryDetails));
     } catch (error: unknown) {
       console.error(new Error("Failed to update the model in the DB", { cause: error }));
-      return errorResponse(
+      return errorResponsePUT(
         StatusCodes.INTERNAL_SERVER_ERROR,
         ModelInfoAPISpecs.ModelInfo.PUT.Enums.Response.Status500.ErrorCodes.DB_FAILED_TO_UPDATE_MODEL,
         "Failed to update the model in the DB",
@@ -187,7 +176,7 @@ export class ModelPUTHandler {
     modelId: string
   ): APIGatewayProxyResult | undefined {
     if (!payload.UUIDHistory.includes(currentModel.UUID)) {
-      return errorResponse(
+      return errorResponsePUT(
         StatusCodes.BAD_REQUEST,
         ModelInfoAPISpecs.ModelInfo.PUT.Enums.Response.Status400.ErrorCodes.UUID_HISTORY_MISSING_CURRENT_UUID,
         "UUIDHistory must include the current UUID of the model",
@@ -195,11 +184,23 @@ export class ModelPUTHandler {
       );
     }
 
+    const uuidHistoryMatchesStoredHistory =
+      payload.UUIDHistory.length === currentModel.UUIDHistory.length &&
+      payload.UUIDHistory.every((uuid, index) => uuid === currentModel.UUIDHistory[index]);
+    if (payload.UUIDHistory[0] !== currentModel.UUID || !uuidHistoryMatchesStoredHistory) {
+      return errorResponsePUT(
+        StatusCodes.BAD_REQUEST,
+        ModelInfoAPISpecs.ModelInfo.PUT.Enums.Response.Status400.ErrorCodes.UUID_HISTORY_DOES_NOT_MATCH_STORED_HISTORY,
+        "UUIDHistory must match the model's stored history with the current UUID first",
+        `The UUIDHistory must match the stored UUIDHistory of model ${modelId}`
+      );
+    }
+
     const droppedLanguages = currentModel.availableLanguages.filter(
       (shortCode) => !payload.availableLanguages.includes(shortCode)
     );
     if (droppedLanguages.length > 0) {
-      return errorResponse(
+      return errorResponsePUT(
         StatusCodes.BAD_REQUEST,
         ModelInfoAPISpecs.ModelInfo.PUT.Enums.Response.Status400.ErrorCodes.AVAILABLE_LANGUAGES_REMOVAL_NOT_SUPPORTED,
         "Removing an available language of a model is not supported",
@@ -209,7 +210,7 @@ export class ModelPUTHandler {
   }
 
   private modelNotFound(modelId: string): APIGatewayProxyResult {
-    return errorResponse(
+    return errorResponsePUT(
       StatusCodes.NOT_FOUND,
       ModelInfoAPISpecs.ModelInfo.PUT.Enums.Response.Status404.ErrorCodes.MODEL_NOT_FOUND_BY_ID,
       "Model not found",
@@ -218,7 +219,7 @@ export class ModelPUTHandler {
   }
 
   private modelIsReleased(modelId: string): APIGatewayProxyResult {
-    return errorResponse(
+    return errorResponsePUT(
       StatusCodes.CONFLICT,
       ModelInfoAPISpecs.ModelInfo.PUT.Enums.Response.Status409.ErrorCodes.MODEL_IS_RELEASED,
       "The model is released",
@@ -227,7 +228,7 @@ export class ModelPUTHandler {
   }
 
   private modelChangedConcurrently(modelId: string): APIGatewayProxyResult {
-    return errorResponse(
+    return errorResponsePUT(
       StatusCodes.CONFLICT,
       ModelInfoAPISpecs.ModelInfo.PUT.Enums.Response.Status409.ErrorCodes.MODEL_CHANGED_CONCURRENTLY,
       "The model changed while the update was in progress",

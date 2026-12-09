@@ -12,10 +12,9 @@ import {
   OccupationGroupLanguageValidationError,
   OccupationGroupModelValidationError,
 } from "esco/occupationGroup/services/occupationGroup.service.type";
-import { unsupportedLanguageErrorResponse } from "../../_shared/unsupportedLanguageErrorResponse";
 import { Routes } from "routes.constant";
 import { getResourcesBaseUrl } from "server/config/config";
-import { errorResponse, responseJSON, StatusCodes } from "server/httpUtils";
+import { errorResponsePUT, responseJSON, StatusCodes } from "server/httpUtils";
 import { getServiceRegistry } from "server/serviceRegistry/serviceRegistry";
 import { extractAndValidateIdParams } from "../../_shared/params";
 import { parseAndValidatePUTRequest } from "./request";
@@ -109,7 +108,7 @@ export class OccupationGroupPUTController {
     }
 
     if (payload.modelId !== params.modelId) {
-      return errorResponse(
+      return errorResponsePUT(
         StatusCodes.BAD_REQUEST,
         OccupationGroupAPISpecs.OccupationGroup.PUT.Errors.Response.Status400.ErrorCodes.INVALID_MODEL_ID,
         "modelId in payload does not match modelId in path",
@@ -135,7 +134,7 @@ export class OccupationGroupPUTController {
       const service = getServiceRegistry().occupationGroup;
       const updatedOccupationGroup = await service.update(params.id, params.modelId, spec);
       if (!updatedOccupationGroup) {
-        return errorResponse(
+        return errorResponsePUT(
           StatusCodes.NOT_FOUND,
           OccupationGroupAPISpecs.OccupationGroup.PUT.Errors.Response.Status404.ErrorCodes.OCCUPATION_GROUP_NOT_FOUND,
           "Occupation group not found",
@@ -147,23 +146,25 @@ export class OccupationGroupPUTController {
       console.error("Failed to update occupation group:", error);
 
       if (error instanceof OccupationGroupLanguageValidationError) {
-        return unsupportedLanguageErrorResponse(
+        return errorResponsePUT(
+          StatusCodes.BAD_REQUEST,
           OccupationGroupAPISpecs.OccupationGroup.PUT.Errors.Response.Status400.ErrorCodes.UNSUPPORTED_LANGUAGE,
-          error
+          `Field '${error.field}' uses a language not available in this model`,
+          `Unsupported language: '${error.language}'`
         );
       }
 
       if (error instanceof OccupationGroupModelValidationError) {
         switch (error.code) {
           case ModelForOccupationGroupValidationErrorCode.MODEL_NOT_FOUND_BY_ID:
-            return errorResponse(
+            return errorResponsePUT(
               StatusCodes.NOT_FOUND,
               OccupationGroupAPISpecs.OccupationGroup.PUT.Errors.Response.Status404.ErrorCodes.MODEL_NOT_FOUND,
               "Model not found by the provided ID",
               ""
             );
           case ModelForOccupationGroupValidationErrorCode.MODEL_IS_RELEASED:
-            return errorResponse(
+            return errorResponsePUT(
               StatusCodes.BAD_REQUEST,
               OccupationGroupAPISpecs.OccupationGroup.PUT.Errors.Response.Status400.ErrorCodes
                 .UNABLE_TO_ALTER_RELEASED_MODEL,
@@ -171,7 +172,7 @@ export class OccupationGroupPUTController {
               ""
             );
           case ModelForOccupationGroupValidationErrorCode.FAILED_TO_FETCH_FROM_DB:
-            return errorResponse(
+            return errorResponsePUT(
               StatusCodes.INTERNAL_SERVER_ERROR,
               OccupationGroupAPISpecs.OccupationGroup.PUT.Errors.Response.Status500.ErrorCodes
                 .DB_FAILED_TO_UPDATE_OCCUPATION_GROUP,
@@ -179,7 +180,7 @@ export class OccupationGroupPUTController {
               ""
             );
           default:
-            return errorResponse(
+            return errorResponsePUT(
               StatusCodes.INTERNAL_SERVER_ERROR,
               OccupationGroupAPISpecs.OccupationGroup.PUT.Errors.Response.Status500.ErrorCodes
                 .DB_FAILED_TO_UPDATE_OCCUPATION_GROUP,
@@ -189,7 +190,7 @@ export class OccupationGroupPUTController {
         }
       }
 
-      return errorResponse(
+      return errorResponsePUT(
         StatusCodes.INTERNAL_SERVER_ERROR,
         OccupationGroupAPISpecs.OccupationGroup.PUT.Errors.Response.Status500.ErrorCodes
           .DB_FAILED_TO_UPDATE_OCCUPATION_GROUP,

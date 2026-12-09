@@ -210,7 +210,7 @@ describe("OccupationGroupCreateController", () => {
       getHistory: jest.fn().mockResolvedValue([]),
       getModelsByIds: jest.fn(),
       releaseModel: jest.fn(),
-      replaceModel: jest.fn(),
+      replaceModelMetadata: jest.fn(),
       updateAvailableLanguages: jest.fn(),
     } as IModelRepository;
 
@@ -290,7 +290,7 @@ describe("OccupationGroupCreateController", () => {
       getHistory: jest.fn().mockResolvedValue([]),
       getModelsByIds: jest.fn(),
       releaseModel: jest.fn(),
-      replaceModel: jest.fn(),
+      replaceModelMetadata: jest.fn(),
       updateAvailableLanguages: jest.fn(),
     };
 
@@ -396,7 +396,7 @@ describe("OccupationGroupCreateController", () => {
       getHistory: jest.fn().mockResolvedValue([]),
       getModelsByIds: jest.fn(),
       releaseModel: jest.fn(),
-      replaceModel: jest.fn(),
+      replaceModelMetadata: jest.fn(),
       updateAvailableLanguages: jest.fn(),
     };
 

@@ -16,6 +16,13 @@ namespace ErrorConstants {
       INVALID_JSON_SCHEMA = "INVALID_JSON_SCHEMA",
     }
   }
+  export namespace PUT {
+    export enum ErrorCodes {
+      MALFORMED_BODY = "MALFORMED_BODY",
+      TOO_LARGE_PAYLOAD = "TOO_LARGE_PAYLOAD",
+      INVALID_JSON_SCHEMA = "INVALID_JSON_SCHEMA",
+    }
+  }
   export namespace GET {
     export enum ErrorCodes {
       INVALID_QUERY_PARAMETER = "INVALID_QUERY_PARAMETER",

@@ -63,6 +63,7 @@ delete APIError.Schemas.Payload.$id;
 delete APIError.Schemas.POST.Payload.$id;
 delete APIError.Schemas.GET.Payload.$id;
 delete APIError.Schemas.PATCH.Payload.$id;
+delete APIError.Schemas.PUT.Payload.$id;
 delete Export.Schemas.POST.Request.Payload.$id;
 delete OccupationGroup.POST.Schemas.Request.Payload.$id;
 delete OccupationGroup.POST.Schemas.Response.Payload.$id;
@@ -274,6 +275,7 @@ function getOpenAPISpecification(
           ErrorSchemaPOST: APIError.Schemas.POST.Payload,
           ErrorSchemaGET: APIError.Schemas.GET.Payload,
           ErrorSchemaPATCH: APIError.Schemas.PATCH.Payload,
+          ErrorSchemaPUT: APIError.Schemas.PUT.Payload,
           // OccupationGroup-specific error schemas
           POSTOccupationGroup400ErrorSchema: APIError.Schemas.getPayload(
             "POST",
@@ -654,8 +656,8 @@ function getOpenAPISpecification(
             400,
             [
               ...Object.values(ModelInfo.ModelInfo.PUT.Enums.Response.Status400.ErrorCodes),
-              APIError.Constants.ErrorCodes.MALFORMED_BODY,
-              APIError.Constants.ErrorCodes.INVALID_JSON_SCHEMA,
+              APIError.Constants.PUT.ErrorCodes.MALFORMED_BODY,
+              APIError.Constants.PUT.ErrorCodes.INVALID_JSON_SCHEMA,
             ]
           ),
           PUTModel404ErrorSchema: APIError.Schemas.getPayload(
