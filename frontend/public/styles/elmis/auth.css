@@ -19,7 +19,7 @@
 }
 
 .textDescription-customizable {
-  font-family: "IBM Plex Mono", monospace;
+  font-family: "DM Sans", sans-serif;
   padding: 10px 0 10px 0;
   display: block;
   font-size: 16px;
@@ -118,7 +118,7 @@
 }
 
 .background-customizable {
-  font-family: Inter, sans-serif;
+  font-family: "DM Sans", sans-serif;
   background-color: #fff;
   border-radius: 16px;
   max-width: 470px;

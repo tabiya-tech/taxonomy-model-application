@@ -21,7 +21,7 @@ exports[`Testing LandingPage component should render the landing page successful
       data-testid="landing-page-hero-header-1b6f0b8e-7a2b-4c3b-9a3b-2f6f9b3f4b7a"
     >
       <span
-        class="MuiTypography-root MuiTypography-overline css-1x63lzv-MuiTypography-root"
+        class="MuiTypography-root MuiTypography-overline css-1ryz2bx-MuiTypography-root"
         data-testid="landing-page-eyebrow-1b6f0b8e-7a2b-4c3b-9a3b-2f6f9b3f4b7a"
       >
         Inclusive Livelihoods Taxonomy

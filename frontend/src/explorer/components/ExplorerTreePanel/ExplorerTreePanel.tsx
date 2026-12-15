@@ -301,7 +301,7 @@ const ExplorerTreePanel = ({
                         disableSticky
                         data-testid={DATA_TEST_ID.EXPLORER_TREE_PANEL_GROUP}
                         sx={{
-                          fontFamily: "IBM Plex Mono",
+                          fontFamily: "var(--font-mono)",
                           textTransform: "uppercase",
                           fontWeight: 700,
                           fontSize: theme.typography.body1.fontSize,

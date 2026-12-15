@@ -96,7 +96,11 @@ const ModelSelectionPage = () => {
           </Box>
         </Box>
         {m.version && (
-          <Typography variant="body2" color="text.secondary" sx={{ fontFamily: "monospace", flexShrink: 0 }}>
+          <Typography
+            variant="body2"
+            color="text.secondary"
+            sx={{ fontFamily: "var(--font-mono)", fontWeight: 500, flexShrink: 0 }}
+          >
             {m.version}
           </Typography>
         )}

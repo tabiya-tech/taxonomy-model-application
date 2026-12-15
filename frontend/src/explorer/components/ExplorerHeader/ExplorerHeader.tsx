@@ -142,7 +142,7 @@ const ExplorerHeader = ({
             return (
               <Typography
                 variant="body2"
-                sx={{ fontFamily: m?.version ? "IBM Plex Mono" : "inherit", fontWeight: 600 }}
+                sx={{ fontFamily: m?.version ? "var(--font-mono)" : "inherit", fontWeight: 600 }}
               >
                 {m?.version || m?.name}
               </Typography>
@@ -154,7 +154,12 @@ const ExplorerHeader = ({
             MenuListProps: {
               subheader: (
                 <ListSubheader>
-                  <Typography variant="caption" color="text.secondary" fontWeight={700} sx={{ letterSpacing: 1 }}>
+                  <Typography
+                    variant="caption"
+                    color="text.secondary"
+                    fontWeight={500}
+                    sx={{ fontFamily: "var(--font-mono)", letterSpacing: 1 }}
+                  >
                     SWITCH MODEL
                   </Typography>
                 </ListSubheader>
@@ -198,7 +203,7 @@ const ExplorerHeader = ({
                 </Typography>
                 <Typography
                   variant="body2"
-                  sx={{ fontFamily: "IBM Plex Mono", fontWeight: 600, color: "text.primary" }}
+                  sx={{ fontFamily: "var(--font-mono)", fontWeight: 600, color: "text.primary" }}
                 >
                   {m.version}
                 </Typography>

@@ -143,7 +143,11 @@ const RelatedItemRow = ({ item }: Readonly<{ item: ExplorerRelatedSkill | Explor
   >
     <Typography variant="body2">{item.preferredLabel}</Typography>
     {item.code && (
-      <Typography variant="body2" color="text.secondary" sx={{ fontFamily: "IBM Plex Mono", flexShrink: 0 }}>
+      <Typography
+        variant="body2"
+        color="text.secondary"
+        sx={{ fontFamily: "var(--font-mono)", fontWeight: 500, flexShrink: 0 }}
+      >
         {item.code}
       </Typography>
     )}
@@ -156,8 +160,8 @@ const LinkSectionHeader = ({ label, count }: Readonly<{ label: string; count: nu
     sx={{
       display: "block",
       mb: 1,
-      fontFamily: "IBM Plex Mono",
-      fontWeight: 700,
+      fontFamily: "var(--font-mono)",
+      fontWeight: 500,
       textTransform: "uppercase",
       color: "primary.main",
     }}
@@ -227,7 +231,7 @@ const DefinitionTabContent = ({ item }: Readonly<{ item: ExplorerDetailItem }>) 
                     <Typography
                       variant="body2"
                       color="text.secondary"
-                      sx={{ fontFamily: "IBM Plex Mono", flexShrink: 0 }}
+                      sx={{ fontFamily: "var(--font-mono)", fontWeight: 500, flexShrink: 0 }}
                     >
                       {child.code}
                     </Typography>
@@ -366,7 +370,7 @@ const HistoryTabContent = ({
       {history.map((entry, index) => (
         <Box key={entry.id} data-testid={DATA_TEST_ID.EXPLORER_DETAIL_PANEL_HISTORY_ITEM} sx={{ display: "contents" }}>
           {index > 0 && <Divider sx={{ gridColumn: "1 / -1" }} />}
-          <Typography variant="body2" fontWeight="bold" alignSelf="baseline" sx={{ fontFamily: "IBM Plex Mono" }}>
+          <Typography variant="body2" fontWeight={500} alignSelf="baseline" sx={{ fontFamily: "var(--font-mono)" }}>
             {historyModelLabel(entry.model)}
           </Typography>
           <Typography variant="body2" alignSelf="baseline">
@@ -429,7 +433,8 @@ const ExplorerDetailPanel = ({
         <Typography
           variant="h5"
           color="grey.500"
-          fontWeight={400}
+          fontWeight={500}
+          fontFamily="var(--font-mono)"
           data-testid={DATA_TEST_ID.EXPLORER_DETAIL_PANEL_CODE}
         >
           {item.code}

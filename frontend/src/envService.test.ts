@@ -138,7 +138,7 @@ describe("getThemeCssVariables", () => {
     // GIVEN the FRONTEND_THEME_CSS_VARIABLES environment variable is set to a JSON object of strings
     const givenVariables = {
       "brand-primary": "0 33 71",
-      "font-heading": '"IBM Plex Mono", monospace',
+      "font-heading": '"DM Sans", sans-serif',
     };
     Object.defineProperty(window, "tabiyaConfig", {
       value: {
