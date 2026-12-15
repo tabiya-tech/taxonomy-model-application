@@ -39,13 +39,13 @@ Colors are space-separated RGB triplets, e.g. `"0 33 71"` for `#002147` (not a h
 - `text-primary` — headings and primary body text.
 - `text-secondary` — secondary/muted body text.
 - `text-accent` — subtitles and accent text.
-- `font-heading` — used for headings (h1–h6). Defaults to `"IBM Plex Mono"`; `"Anton"` is also preloaded
-  and ready to use.
-- `font-body` — used for body text, buttons, subtitles, and captions. Defaults to `"Inter"`; `"Poppins"` is
-  also preloaded and ready to use.
+- `font-heading` — used for headings (h1–h6). Defaults to `"DM Sans"`.
+- `font-body` — used for body text, buttons, subtitles, and captions. Defaults to `"DM Sans"`.
+- `font-mono` — used for small label headings above sections, codes, and version labels. Defaults to
+  `"DM Mono"`.
 
-Choosing any other font family requires also adding its own `<link>` tag(s) to
-[`public/index.html`](public/index.html) — setting the CSS variable alone doesn't load a new webfont.
+Choosing any other font family requires also adding its own `@import` to [`src/index.css`](src/index.css) —
+setting the CSS variable alone doesn't load a new webfont.
 
 MUI's semantic status colors (`error`, `warning`, `info`, `success`) and the neutral `grey` scale are fixed
 regardless of deployment.

@@ -173,7 +173,7 @@ const VersionRow = (props: Readonly<VersionRowProps>) => {
         >
           <Typography
             variant="body2"
-            sx={{ fontFamily: '"IBM Plex Mono", monospace', fontWeight: "bold" }}
+            sx={{ fontFamily: "var(--font-mono)", fontWeight: 500 }}
             data-testid={DATA_TEST_ID.VERSION_TEXT}
           >
             {versionLabel}

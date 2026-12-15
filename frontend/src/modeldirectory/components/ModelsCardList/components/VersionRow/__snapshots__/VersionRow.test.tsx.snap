@@ -12,7 +12,7 @@ exports[`VersionRow available languages should render the names of the available
       class="MuiBox-root css-1vz7s72"
     >
       <p
-        class="MuiTypography-root MuiTypography-body2 css-1lrhyxp-MuiTypography-root"
+        class="MuiTypography-root MuiTypography-body2 css-1xggtia-MuiTypography-root"
         data-testid="version-text-5cd41ff1-8fee-4d31-b47e-3b8ab8ce4d33"
       >
         v1.0.0
@@ -175,7 +175,7 @@ exports[`VersionRow should render the version row with all the common elements 1
       class="MuiBox-root css-1vz7s72"
     >
       <p
-        class="MuiTypography-root MuiTypography-body2 css-1lrhyxp-MuiTypography-root"
+        class="MuiTypography-root MuiTypography-body2 css-1xggtia-MuiTypography-root"
         data-testid="version-text-5cd41ff1-8fee-4d31-b47e-3b8ab8ce4d33"
       >
         v1.0.0

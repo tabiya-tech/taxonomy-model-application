@@ -50,7 +50,8 @@ const InlineCode = ({ children }: Readonly<{ children: React.ReactNode }>) => (
   <Box
     component="span"
     sx={{
-      fontFamily: "IBM Plex Mono",
+      fontFamily: "var(--font-mono)",
+      fontWeight: 500,
       fontSize: "0.85em",
       backgroundColor: (theme) => theme.palette.grey[200],
       color: (theme) => theme.palette.text.primary,
@@ -71,7 +72,8 @@ const CodeBlock = ({ children, "data-testid": dataTestId }: Readonly<{ children:
     data-testid={dataTestId}
     sx={{
       margin: 0,
-      fontFamily: "IBM Plex Mono",
+      fontFamily: "var(--font-mono)",
+      fontWeight: 500,
       fontSize: (theme) => theme.typography.body2.fontSize,
       backgroundColor: (theme) => theme.palette.primary.main,
       color: (theme) => theme.palette.text.textWhite,
@@ -85,9 +87,9 @@ const CodeBlock = ({ children, "data-testid": dataTestId }: Readonly<{ children:
   </Box>
 );
 
-// Monospace, bold step heading (e.g. "1 · Request credentials").
+// Bold step heading (e.g. "1 · Request credentials").
 const StepHeading = ({ children }: Readonly<{ children: React.ReactNode }>) => (
-  <Typography variant="body1" fontFamily="IBM Plex Mono" fontWeight="bold" color="primary">
+  <Typography variant="body1" fontWeight="bold" color="primary">
     {children}
   </Typography>
 );

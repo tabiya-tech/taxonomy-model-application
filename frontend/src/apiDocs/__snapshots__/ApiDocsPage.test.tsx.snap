@@ -34,7 +34,7 @@ exports[`Testing ApiDocsPage component should render the API docs page successfu
               Secure access to taxonomy models, occupations, skills and their groups. All requests and responses use JSON. Deep links from the directory pre-fill the model. The examples below use
                
               <span
-                class="MuiBox-root css-o0w2ms"
+                class="MuiBox-root css-5zd8oe"
               >
                 mdl_base_2f9a
               </span>
@@ -57,7 +57,7 @@ exports[`Testing ApiDocsPage component should render the API docs page successfu
               data-testid="api-docs-page-credentials-section-3c9d4a2e-5f1b-4a8c-9d2e-7b6f1a0c8e4d"
             >
               <p
-                class="MuiTypography-root MuiTypography-body1 css-ytlmja-MuiTypography-root"
+                class="MuiTypography-root MuiTypography-body1 css-1bq1wuc-MuiTypography-root"
               >
                 1 · Request credentials
               </p>
@@ -66,7 +66,7 @@ exports[`Testing ApiDocsPage component should render the API docs page successfu
               >
                 Access requires an 
                 <span
-                  class="MuiBox-root css-o0w2ms"
+                  class="MuiBox-root css-5zd8oe"
                 >
                   X-API-Key
                 </span>
@@ -90,18 +90,18 @@ exports[`Testing ApiDocsPage component should render the API docs page successfu
                 class="MuiBox-root css-1821gv5"
               >
                 <p
-                  class="MuiTypography-root MuiTypography-body1 css-ytlmja-MuiTypography-root"
+                  class="MuiTypography-root MuiTypography-body1 css-1bq1wuc-MuiTypography-root"
                 >
                   2 · Call the API with an API key (path prefix 
                   <span
-                    class="MuiBox-root css-o0w2ms"
+                    class="MuiBox-root css-5zd8oe"
                   >
                     /api/partner
                   </span>
                   )
                 </p>
                 <pre
-                  class="MuiBox-root css-1mafye8"
+                  class="MuiBox-root css-5cus2w"
                   data-testid="api-docs-page-api-key-code-3c9d4a2e-5f1b-4a8c-9d2e-7b6f1a0c8e4d"
                 >
                   curl -X GET \\
@@ -113,18 +113,18 @@ exports[`Testing ApiDocsPage component should render the API docs page successfu
                 class="MuiBox-root css-1821gv5"
               >
                 <p
-                  class="MuiTypography-root MuiTypography-body1 css-ytlmja-MuiTypography-root"
+                  class="MuiTypography-root MuiTypography-body1 css-1bq1wuc-MuiTypography-root"
                 >
                   or with M2M OAuth 2.0 (path prefix 
                   <span
-                    class="MuiBox-root css-o0w2ms"
+                    class="MuiBox-root css-5zd8oe"
                   >
                     /api/app
                   </span>
                   )
                 </p>
                 <pre
-                  class="MuiBox-root css-1mafye8"
+                  class="MuiBox-root css-5cus2w"
                   data-testid="api-docs-page-oauth-code-3c9d4a2e-5f1b-4a8c-9d2e-7b6f1a0c8e4d"
                 >
                   curl -X GET \\
@@ -138,7 +138,7 @@ exports[`Testing ApiDocsPage component should render the API docs page successfu
               data-testid="api-docs-page-reference-section-3c9d4a2e-5f1b-4a8c-9d2e-7b6f1a0c8e4d"
             >
               <p
-                class="MuiTypography-root MuiTypography-body1 css-ytlmja-MuiTypography-root"
+                class="MuiTypography-root MuiTypography-body1 css-1bq1wuc-MuiTypography-root"
               >
                 3 · Full endpoint reference
               </p>

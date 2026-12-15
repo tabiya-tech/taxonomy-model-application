@@ -62,7 +62,7 @@ exports[`ExplorerHeader model selected should render the selected model name and
         tabindex="0"
       >
         <p
-          class="MuiTypography-root MuiTypography-body2 css-jrgm3w-MuiTypography-root"
+          class="MuiTypography-root MuiTypography-body2 css-12usn6t-MuiTypography-root"
         >
           v1.0.1-rc.1
         </p>

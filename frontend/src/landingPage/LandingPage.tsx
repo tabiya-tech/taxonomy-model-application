@@ -126,7 +126,7 @@ const LandingPage = () => {
             variant="overline"
             data-testid={DATA_TEST_ID.LANDING_PAGE_EYEBROW}
             sx={{
-              fontFamily: "IBM Plex Mono",
+              fontFamily: "var(--font-mono)",
               fontWeight: 700,
               color: landingCopy.eyebrow?.color || ((theme) => theme.palette.success.dark),
             }}

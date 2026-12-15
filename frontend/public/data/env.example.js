@@ -20,8 +20,9 @@ window.tabiyaConfig = {
       "text-primary": "0 33 71",
       "text-secondary": "67 71 78",
       "text-accent": "38 94 167",
-      "font-heading": '"IBM Plex Mono", monospace',
-      "font-body": '"Inter", sans-serif',
+      "font-heading": '"DM Sans", sans-serif',
+      "font-body": '"DM Sans", sans-serif',
+      "font-mono": '"DM Mono", monospace',
     })
   ),
   FRONTEND_BROWSER_TAB_TITLE: btoa(""),
