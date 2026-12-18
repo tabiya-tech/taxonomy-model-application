@@ -108,6 +108,10 @@ function _errorResponsePATCH(statusCode: StatusCodes, error: ErrorAPISpecs.Types
   return response(statusCode, error);
 }
 
+function _errorResponsePUT(statusCode: StatusCodes, error: ErrorAPISpecs.Types.PUT): APIGatewayProxyResult {
+  return response(statusCode, error);
+}
+
 export function errorResponsePOST(
   statusCode: StatusCodes,
   errorCode: ErrorAPISpecs.Types.POST["errorCode"],
@@ -141,6 +145,19 @@ export function errorResponsePATCH(
   details: string
 ): APIGatewayProxyResult {
   return _errorResponsePATCH(statusCode, {
+    errorCode: errorCode,
+    message: message ?? "",
+    details: details ?? "",
+  });
+}
+
+export function errorResponsePUT(
+  statusCode: StatusCodes,
+  errorCode: ErrorAPISpecs.Types.PUT["errorCode"],
+  message: string,
+  details: string
+): APIGatewayProxyResult {
+  return _errorResponsePUT(statusCode, {
     errorCode: errorCode,
     message: message ?? "",
     details: details ?? "",
