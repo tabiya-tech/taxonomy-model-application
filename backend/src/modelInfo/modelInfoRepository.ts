@@ -89,7 +89,8 @@ export interface IModelRepository {
    * The update is conditional on the model currently being unreleased and its availableLanguages and updatedAt still
    * matching the caller's last read. This prevents overwriting any concurrent model update. Whether the new
    * availableLanguages list is an allowed transition (it must not drop a language the model already carries) and
-   * whether UUIDHistory includes the model's current UUID are rules of PUT /models/{modelId}.
+   * whether UUIDHistory exactly matches the model's stored UUIDHistory (so it is effectively read-only) are rules of
+   * PUT /models/{modelId}.
    * Assumes modelId is already a valid ObjectId - the caller is responsible for that validation.
    *
    * @param {string} modelId - The id of the model to replace. Must be a valid ObjectId.
