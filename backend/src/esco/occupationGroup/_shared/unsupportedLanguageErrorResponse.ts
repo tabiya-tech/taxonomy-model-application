@@ -1,13 +1,20 @@
 import { APIGatewayProxyResult } from "aws-lambda";
-import ErrorAPISpecs from "api-specifications/error";
-import { errorResponse, StatusCodes } from "server/httpUtils";
+import { StatusCodes } from "server/httpUtils";
 import { OccupationGroupLanguageValidationError } from "../services/occupationGroup.service.type";
 
-export function unsupportedLanguageErrorResponse(
-  errorCode: ErrorAPISpecs.Types.Payload["errorCode"],
+type ErrorResponder<ErrorCode> = (
+  statusCode: StatusCodes,
+  errorCode: ErrorCode,
+  message: string,
+  details: string
+) => APIGatewayProxyResult;
+
+export function unsupportedLanguageErrorResponse<ErrorCode>(
+  respond: ErrorResponder<ErrorCode>,
+  errorCode: ErrorCode,
   error: OccupationGroupLanguageValidationError
 ): APIGatewayProxyResult {
-  return errorResponse(
+  return respond(
     StatusCodes.BAD_REQUEST,
     errorCode,
     `Field '${error.field}' uses a language not available in this model`,

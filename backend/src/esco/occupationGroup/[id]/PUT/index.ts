@@ -17,6 +17,7 @@ import { getResourcesBaseUrl } from "server/config/config";
 import { errorResponsePUT, responseJSON, StatusCodes } from "server/httpUtils";
 import { getServiceRegistry } from "server/serviceRegistry/serviceRegistry";
 import { extractAndValidateIdParams } from "../../_shared/params";
+import { unsupportedLanguageErrorResponse } from "../../_shared/unsupportedLanguageErrorResponse";
 import { parseAndValidatePUTRequest } from "./request";
 import { buildPUTResponse } from "./response";
 
@@ -146,11 +147,10 @@ export class OccupationGroupPUTController {
       console.error("Failed to update occupation group:", error);
 
       if (error instanceof OccupationGroupLanguageValidationError) {
-        return errorResponsePUT(
-          StatusCodes.BAD_REQUEST,
+        return unsupportedLanguageErrorResponse(
+          errorResponsePUT,
           OccupationGroupAPISpecs.OccupationGroup.PUT.Errors.Response.Status400.ErrorCodes.UNSUPPORTED_LANGUAGE,
-          `Field '${error.field}' uses a language not available in this model`,
-          `Unsupported language: '${error.language}'`
+          error
         );
       }
 
