@@ -665,7 +665,8 @@ describe("Test the Model Repository with an in-memory mongodb", () => {
   describe("Test replaceModelMetadata()", () => {
     function getUpdateSpec(existingModel: IModelInfo): IUpdateModelInfoSpec {
       return {
-        name: getTestString(ModelInfoAPISpecs.Constants.NAME_MAX_LENGTH),
+        // differs from the name of getNewModelInfoSpec(), so the replacement of the name is observable
+        name: getTestString(ModelInfoAPISpecs.Constants.NAME_MAX_LENGTH, "updated "),
         description: getTestString(ModelInfoAPISpecs.Constants.DESCRIPTION_MAX_LENGTH),
         locale: {
           UUID: randomUUID(),
@@ -733,17 +734,24 @@ describe("Test the Model Repository with an in-memory mongodb", () => {
         throw new Error("Expected at least one registered language not present in the new model");
       }
       const currentLanguages = [...givenExistingModel.availableLanguages, newlyAddedLanguage];
-      await repository.updateAvailableLanguages(givenExistingModel.id, currentLanguages);
+      const givenModelAfterLanguageChange = await repository.updateAvailableLanguages(
+        givenExistingModel.id,
+        currentLanguages
+      );
+      if (givenModelAfterLanguageChange === null) {
+        throw new Error("Expected the model to exist after the language update");
+      }
 
       const staleUpdate = {
         ...getUpdateSpec(givenExistingModel),
         availableLanguages: givenExistingModel.availableLanguages,
       };
+      // pass the current updatedAt, so that only the stale languages can reject the replacement
       const actualUpdatedModel = await repository.replaceModelMetadata(
         givenExistingModel.id,
         staleUpdate,
         givenExistingModel.availableLanguages,
-        givenExistingModel.updatedAt
+        givenModelAfterLanguageChange.updatedAt
       );
 
       expect(actualUpdatedModel).toBeNull();
@@ -830,12 +838,16 @@ describe("Test the Model Repository with an in-memory mongodb", () => {
     test("Should return null and leave the model untouched if it is already released", async () => {
       const givenExistingModel = await repository.create(getNewModelInfoSpec());
       const givenReleasedModel = await repository.releaseModel(givenExistingModel.id, getTestString(10));
+      if (givenReleasedModel === null) {
+        throw new Error("Expected the model to be released");
+      }
 
+      // pass the current languages and updatedAt, so that only the released state can reject the replacement
       const actualUpdatedModel = await repository.replaceModelMetadata(
         givenExistingModel.id,
         getUpdateSpec(givenExistingModel),
-        givenExistingModel.availableLanguages,
-        givenExistingModel.updatedAt
+        givenReleasedModel.availableLanguages,
+        givenReleasedModel.updatedAt
       );
 
       expect(actualUpdatedModel).toBeNull();
@@ -864,8 +876,8 @@ describe("Test the Model Repository with an in-memory mongodb", () => {
       expect(actualPersistedModel).toEqual(givenExistingModel);
     });
 
-    TestDBConnectionFailureNoSetup((repositoryRegistryUnderTest) => {
-      return repositoryRegistryUnderTest.modelInfo.replaceModelMetadata(
+    TestDBConnectionFailureNoSetup(async (repositoryRegistryUnderTest) => {
+      await repositoryRegistryUnderTest.modelInfo.replaceModelMetadata(
         getMockStringId(1),
         {
           name: getTestString(10),
@@ -882,6 +894,8 @@ describe("Test the Model Repository with an in-memory mongodb", () => {
         [LanguageAPISpecs.Constants.FALLBACK_LANGUAGE.shortCode],
         new Date()
       );
+      // the shared helper asserts only when the call rejects, so fail the test if the call resolved instead
+      throw new Error("Expected replaceModelMetadata to reject when the connection to the database is lost");
     });
   });
 
