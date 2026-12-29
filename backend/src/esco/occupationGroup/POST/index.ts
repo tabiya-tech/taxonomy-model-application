@@ -7,7 +7,7 @@ import { RoleRequired } from "auth/authorizer";
 import errorLoggerInstance from "common/errorLogger/errorLogger";
 import { ajvInstance, ParseValidationError } from "validator";
 import { getResourcesBaseUrl } from "server/config/config";
-import { errorResponsePOST, responseJSON, StatusCodes, STD_ERRORS_RESPONSES } from "server/httpUtils";
+import { errorResponse, errorResponsePOST, responseJSON, StatusCodes, STD_ERRORS_RESPONSES } from "server/httpUtils";
 import { getServiceRegistry } from "server/serviceRegistry/serviceRegistry";
 import {
   INewOccupationGroupSpecWithoutImportId,
@@ -166,6 +166,7 @@ export class OccupationGroupCreateController {
       errorLoggerInstance.logError("Failed to create occupation group in the DB", error.name);
       if (error instanceof OccupationGroupLanguageValidationError) {
         return unsupportedLanguageErrorResponse(
+          errorResponse,
           OccupationGroupPOSTAPISpecs.Enums.Response.Status400.ErrorCodes.UNSUPPORTED_LANGUAGE,
           error
         );

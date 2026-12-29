@@ -149,6 +149,7 @@ export class OccupationGroupPATCHController {
 
       if (error instanceof OccupationGroupLanguageValidationError) {
         return unsupportedLanguageErrorResponse(
+          errorResponse,
           OccupationGroupAPISpecs.OccupationGroup.PATCH.Errors.Response.Status400.ErrorCodes.UNSUPPORTED_LANGUAGE,
           error
         );
