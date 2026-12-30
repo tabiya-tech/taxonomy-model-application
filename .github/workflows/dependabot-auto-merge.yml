@@ -5,6 +5,8 @@ name: Dependabot auto-merge
 # Requires "Allow auto-merge" in the repository settings and required CI checks
 # on main. If main requires an approval, also turn on
 # "Allow GitHub Actions to create and approve pull requests".
+# GitHub doesn't start push workflows for a merge made with GITHUB_TOKEN, so
+# the CI on main runs with the next push to main.
 
 on: pull_request
 
@@ -41,6 +43,13 @@ jobs:
           CURRENT_SHA=$(gh pr view "$PR_URL" --json headRefOid -q .headRefOid)
           if [ "$CURRENT_SHA" != "$HEAD_SHA" ]; then
             echo "PR head moved from $HEAD_SHA to $CURRENT_SHA; the run for the new head decides."
+            exit 0
+          fi
+          # The metadata step reads only the first commit of the PR. Dependabot keeps its PRs to one commit, so
+          # more than one means that someone else added to it.
+          COMMITS=$(gh pr view "$PR_URL" --json commits -q '.commits | length')
+          if [ "$COMMITS" != "1" ]; then
+            echo "The PR has $COMMITS commits, not only Dependabot's; it needs a review."
             exit 0
           fi
           # Approve the classified commit (gh pr review cannot target a commit).

@@ -105,7 +105,7 @@ function enableGitHooks() {
 }
 
 cd "$(dirname "$0")" || exit 1
-enableGitHooks
+enableGitHooks || exit 1
 
 PS3="Select what you want to build and test: "
 
