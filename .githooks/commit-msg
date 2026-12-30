@@ -1,0 +1,375 @@
+#!/usr/bin/env python3
+"""Validate commit messages and pull request titles against Conventional Commits.
+
+This file is the single source of truth for the repository's commit rules. It is
+used both as the local git ``commit-msg`` hook and by the PR title check in
+.github/workflows/pr-title.yml. It needs only Python 3.9+ (no Node.js and no
+third-party packages).
+
+Usage:
+    .githooks/commit-msg <path-to-commit-msg-file>     # git commit-msg hook
+    .githooks/commit-msg --title="<pull request title>"
+
+run-before-merge.sh enables the hook automatically. To enable it by hand, run:
+    git config core.hooksPath .githooks
+"""
+
+from __future__ import annotations
+
+import argparse
+import os
+import pathlib
+import re
+import shlex
+import subprocess
+import sys
+
+ALLOWED_TYPES = (
+    "feat",
+    "fix",
+    "docs",
+    "refactor",
+    "perf",
+    "test",
+    "build",
+    "ci",
+    "chore",
+    "style",
+    "revert",
+)
+MAX_LENGTH = 100
+SCOPE_RE = re.compile(r"^[a-z0-9][a-z0-9._/-]*$")
+HEADER_RE = re.compile(
+    r"^(?P<type>[A-Za-z0-9_-]+)(?:\((?P<scope>[^)]*)\))?(?P<breaking>!)?:(?P<rest>.*)$"
+)
+SCISSORS_BODY = "------------------------ >8 ------------------------"
+SCISSORS_LINE = f"# {SCISSORS_BODY}"
+# Messages that git generates itself are accepted in commits. PR titles are
+# never skipped.
+SKIP_PREFIXES = (
+    "Merge ",
+    'Revert "',
+    "fixup! ",
+    "squash! ",
+    "amend! ",
+)
+EXAMPLES = (
+    "feat(backend): add batch export endpoint",
+    "fix(frontend): keep the search filter after a reload",
+    "docs: clarify the integration tests in README",
+)
+FORMAT = "<type>(<optional scope>): <description>"
+GUIDE_PATH = "CONTRIBUTING.md#commit-messages-and-pull-request-titles"
+
+
+def _run_git_stripspace(text: str, flag: str | None = None) -> str | None:
+    """Run ``git stripspace`` (with optional ``flag``) on ``text``, or return None."""
+    cmd = ["git", "stripspace"]
+    if flag:
+        cmd.append(flag)
+    try:
+        result = subprocess.run(
+            cmd,
+            input=text,
+            text=True,
+            capture_output=True,
+            check=False,
+        )
+    except OSError:
+        return None
+    if result.returncode != 0:
+        return None
+    return result.stdout
+
+
+def _get_git_cleanup_mode() -> str:
+    """Return Git's configured ``commit.cleanup`` mode, defaulting to ``'default'``."""
+    try:
+        result = subprocess.run(
+            ["git", "config", "--get", "commit.cleanup"],
+            text=True,
+            capture_output=True,
+            check=False,
+        )
+    except OSError:
+        return "default"
+    if result.returncode != 0:
+        return "default"
+    mode = result.stdout.strip().lower()
+    if mode in ("default", "strip", "whitespace", "verbatim", "scissors"):
+        return mode
+    return "default"
+
+
+def _is_edited_commit() -> bool:
+    """Return whether Git opened an editor for this commit message.
+
+    Git sets ``GIT_EDITOR=:`` when invoking ``commit-msg`` for non-edited
+    commits such as ``git commit -m`` or ``git commit -F``.
+    """
+    return os.environ.get("GIT_EDITOR") != ":"
+
+
+def _resolve_cleanup_mode(cleanup_mode: str, edited: bool) -> str:
+    """Resolve Git's effective cleanup mode for a commit message."""
+    if cleanup_mode == "default":
+        return "strip" if edited else "whitespace"
+    if cleanup_mode == "scissors" and not edited:
+        return "whitespace"
+    return cleanup_mode
+
+
+def _first_non_empty_line(text: str) -> str:
+    """Return the first non-empty line in ``text`` without trailing whitespace."""
+    for line in text.splitlines():
+        if line.strip():
+            return line.rstrip()
+    return ""
+
+
+def _strip_scissors(raw_message: str) -> str:
+    """Drop the git scissors line and everything below it, if present."""
+    if SCISSORS_BODY not in raw_message:
+        return raw_message
+    scissors = _run_git_stripspace(f"{SCISSORS_BODY}\n", "--comment-lines")
+    scissors_line = scissors.rstrip("\r\n") if scissors else SCISSORS_LINE
+    kept: list[str] = []
+    for line in raw_message.splitlines():
+        if line == scissors_line:
+            break
+        kept.append(line)
+    return "\n".join(kept)
+
+
+def extract_header(
+    raw_message: str,
+    *,
+    cleanup_mode: str | None = None,
+    edited: bool | None = None,
+) -> str:
+    """Return the subject line git will commit.
+
+    Mirrors Git's ``commit.cleanup`` behavior (``strip``, ``whitespace``,
+    ``scissors``, ``verbatim``, and ``default``) so the validated subject
+    matches what Git will actually record.
+    """
+    is_edited = _is_edited_commit() if edited is None else edited
+    configured_mode = (
+        _get_git_cleanup_mode() if cleanup_mode is None else cleanup_mode
+    )
+    effective_mode = _resolve_cleanup_mode(configured_mode, is_edited)
+
+    if effective_mode == "verbatim":
+        return _first_non_empty_line(raw_message)
+
+    message = raw_message
+    if is_edited and effective_mode == "scissors":
+        message = _strip_scissors(message)
+
+    flag = "--strip-comments" if effective_mode == "strip" else None
+    cleaned = _run_git_stripspace(message, flag)
+    if cleaned is not None:
+        return _first_non_empty_line(cleaned)
+
+    if effective_mode == "strip":
+        for line in message.splitlines():
+            if line.startswith("#") or not line.strip():
+                continue
+            return line.rstrip()
+        return ""
+
+    return _first_non_empty_line(message)
+
+
+def validate_header(header: str, label: str) -> list[str]:
+    """Return the validation errors for a header (empty if valid).
+
+    ``label`` names the header in error messages, e.g. "PR title".
+    """
+    errors: list[str] = []
+
+    if not header.strip():
+        errors.append(f"{label} must not be empty.")
+        return errors
+
+    if len(header) > MAX_LENGTH:
+        errors.append(
+            f"{label} is {len(header)} characters long "
+            f"(maximum is {MAX_LENGTH}; aim for <= 72)."
+        )
+
+    match = HEADER_RE.match(header)
+    if not match:
+        errors.append(
+            f"{label} must follow '{FORMAT}' "
+            "(for example: 'feat(backend): add batch export endpoint')."
+        )
+        return errors
+
+    commit_type = match.group("type")
+    scope = match.group("scope")
+    rest = match.group("rest")
+
+    if commit_type not in ALLOWED_TYPES:
+        errors.append(
+            f"Invalid type '{commit_type}'. Allowed types: {', '.join(ALLOWED_TYPES)}."
+        )
+
+    if scope is not None:
+        if not scope:
+            errors.append(
+                "Empty scope '()' is not allowed; omit parentheses if no scope is needed."
+            )
+        elif not SCOPE_RE.match(scope):
+            errors.append(
+                f"Invalid scope '{scope}'. Scope must be lowercase and use only "
+                "letters, digits, '.', '_', '-', or '/'."
+            )
+
+    if not rest.startswith(" "):
+        errors.append("Missing a single space after ':'.")
+    elif rest.startswith("  "):
+        errors.append("Use only a single space after ':'.")
+    else:
+        description = rest[1:]
+        if not description.strip():
+            errors.append("Description after ': ' must not be empty.")
+        else:
+            if not re.match(r"^[a-z0-9]", description):
+                errors.append(
+                    "Description must start with a lowercase letter or digit "
+                    "(for example: 'fix: prevent crash', not 'fix: Prevent crash')."
+                )
+            if description.endswith("."):
+                errors.append("Description must not end with a period ('.').")
+
+    return errors
+
+
+def validate_commit_message(raw_message: str) -> tuple[str, list[str]]:
+    """Validate the content of a commit message file.
+
+    Returns the subject line and its errors. Messages generated by git itself
+    (merges, reverts, fixups) are accepted as they are.
+    """
+    header = extract_header(raw_message)
+    if header.startswith(SKIP_PREFIXES):
+        return header, []
+    return header, validate_header(header, "Commit subject")
+
+
+def validate_title(title: str) -> list[str]:
+    """Validate a pull request title. Nothing is skipped or stripped."""
+    if title.strip() and ("\n" in title or "\r" in title):
+        return ["PR title must be a single line."]
+    return validate_header(title, "PR title")
+
+
+def _guide_url() -> str:
+    server = os.environ.get("GITHUB_SERVER_URL")
+    repository = os.environ.get("GITHUB_REPOSITORY")
+    if server and repository:
+        return f"{server}/{repository}/blob/main/{GUIDE_PATH}"
+    return GUIDE_PATH
+
+
+def _escape_annotation(text: str) -> str:
+    """Escape a value for a GitHub Actions workflow command."""
+    return text.replace("%", "%25").replace("\r", "%0D").replace("\n", "%0A")
+
+
+def _report_locally(
+    subject: str, label: str, errors: list[str], hint: str | None = None
+) -> None:
+    lines = [f"{label} failed the Conventional Commits check: {subject!r}", ""]
+    lines += [f"  - {err}" for err in errors]
+    lines += ["", f"Format: {FORMAT}", "Examples:"]
+    lines += [f"  {example}" for example in EXAMPLES]
+    lines += ["", f"See {GUIDE_PATH} for details."]
+    if hint:
+        lines.append(hint)
+    print("\n".join(lines), file=sys.stderr)
+
+
+def _report_to_github(title: str, errors: list[str]) -> None:
+    """Print annotations and write the job summary for the PR title check."""
+    guide_url = _guide_url()
+    if errors:
+        print(f"PR title failed Conventional Commits check: {title!r}\n")
+        for err in errors:
+            print(f"::error::{_escape_annotation(err)}")
+        print(f"\nFormat: {FORMAT}\nExamples:")
+        for example in EXAMPLES:
+            print(f"  {example}")
+        print(
+            f"\nSee {guide_url} for details. "
+            "Click 'Edit' next to your PR title on GitHub to fix it."
+        )
+    else:
+        print(f"PR title is valid: {title}")
+
+    summary_path = os.environ.get("GITHUB_STEP_SUMMARY")
+    if not summary_path:
+        return
+    safe_title = title.replace("`", "'")
+    with open(summary_path, "a", encoding="utf-8") as summary:
+        if not errors:
+            summary.write(f"### PR Title Check Passed\n\n`{safe_title}`\n")
+            return
+        summary.write("### PR Title Check Failed\n\n")
+        summary.write(f"**Current title:** `{safe_title}`\n\n")
+        summary.write("**Issues found:**\n")
+        for err in errors:
+            summary.write(f"- {err}\n")
+        summary.write(f"\n**Expected format:** `{FORMAT}`\n\n**Examples:**\n")
+        for example in EXAMPLES:
+            summary.write(f"- `{example}`\n")
+        summary.write(
+            "\nClick **Edit** next to your PR title to update it. "
+            f"See [CONTRIBUTING.md]({guide_url}) for full guidelines.\n"
+        )
+
+
+def main(argv: list[str] | None = None) -> int:
+    parser = argparse.ArgumentParser(
+        description="Validate a commit message or PR title against Conventional Commits."
+    )
+    target = parser.add_mutually_exclusive_group(required=True)
+    target.add_argument(
+        "message_file",
+        nargs="?",
+        help="path to the commit message file (passed by git to the commit-msg hook)",
+    )
+    target.add_argument(
+        "--title",
+        help="a pull request title to validate (use --title=<value>)",
+    )
+    args = parser.parse_args(argv)
+
+    if args.title is not None:
+        errors = validate_title(args.title)
+        if os.environ.get("GITHUB_ACTIONS") == "true":
+            _report_to_github(args.title, errors)
+        elif errors:
+            _report_locally(args.title, "PR title", errors)
+        return 1 if errors else 0
+
+    message_path = pathlib.Path(args.message_file).resolve()
+    raw_message = message_path.read_text(encoding="utf-8", errors="replace")
+    header, errors = validate_commit_message(raw_message)
+    if errors:
+        quoted_path = shlex.quote(str(message_path))
+        _report_locally(
+            header,
+            "Commit message",
+            errors,
+            hint=(
+                f"Your message was kept in {quoted_path}. To edit it and try again, run:\n"
+                f"  git commit -e -F {quoted_path}"
+            ),
+        )
+    return 1 if errors else 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

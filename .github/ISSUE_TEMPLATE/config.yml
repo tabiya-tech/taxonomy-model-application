@@ -1,0 +1,11 @@
+blank_issues_enabled: true
+contact_links:
+  - name: Report a security vulnerability
+    url: https://github.com/tabiya-tech/taxonomy-model-application/blob/main/SECURITY.md
+    about: Please don't open a public issue. Report vulnerabilities privately as described in our security policy.
+  - name: Documentation
+    url: https://github.com/tabiya-tech/taxonomy-model-application#table-of-contents
+    about: Check the README of the subproject before opening an issue.
+  - name: Contributing Guide
+    url: https://github.com/tabiya-tech/taxonomy-model-application/blob/main/CONTRIBUTING.md
+    about: Learn how to contribute code, tests, or documentation to the Taxonomy Model App.
