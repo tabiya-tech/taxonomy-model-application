@@ -57,7 +57,7 @@ If you're planning a large change, opening an issue first is a great way to alig
    Keep pull requests focused on one change at a time so they are easier to review.
 
 4. **Run the checks**
-   Before opening a pull request, run the pre-merge script from a bash-compatible terminal (Linux, macOS, or Cygwin; Windows cmd and PowerShell are not supported):
+   Before opening a pull request, run the pre-merge script from the repository root in a bash-compatible terminal (Linux, macOS, or Cygwin; Windows cmd and PowerShell are not supported):
 
    ```bash
    ./run-before-merge.sh

@@ -54,11 +54,9 @@ class TestCommitMsgCleanupModes(unittest.TestCase):
         input_text: str | None = None,
         check: bool = True,
     ) -> subprocess.CompletedProcess[str]:
-        run_env = {
-            k: v
-            for k, v in os.environ.items()
-            if k not in ("GIT_EDITOR", "GIT_CONFIG") and not k.startswith("GIT_CONFIG_")
-        }
+        # Without inherited GIT_* variables: e.g. GIT_DIR, which Git sets when it runs a hook, would point these commands
+        # at the outer repository instead of the temporary one.
+        run_env = {k: v for k, v in os.environ.items() if not k.startswith("GIT_")}
         run_env["GIT_CONFIG_GLOBAL"] = os.devnull
         run_env["GIT_CONFIG_SYSTEM"] = os.devnull
         run_env["GIT_CONFIG_NOSYSTEM"] = "1"

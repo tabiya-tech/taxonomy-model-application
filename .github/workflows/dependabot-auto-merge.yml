@@ -39,7 +39,16 @@ jobs:
           # are bound to it so a later push (e.g. to a major update) is not
           # approved or merged by this run.
           HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+          DEPENDENCIES: ${{ steps.meta.outputs.dependency-names }}
         run: |
+          # @pulumi/pulumi is also pinned in the resolutions of iac/package.json and both must change together, so its
+          # security updates (the only ones Dependabot opens) are finished by hand.
+          case ",${DEPENDENCIES//[[:space:]]/}," in
+            *,@pulumi/pulumi,*)
+              echo "This PR updates @pulumi/pulumi, which needs a second pin changed by hand; it needs a review."
+              exit 0
+              ;;
+          esac
           CURRENT_SHA=$(gh pr view "$PR_URL" --json headRefOid -q .headRefOid)
           if [ "$CURRENT_SHA" != "$HEAD_SHA" ]; then
             echo "PR head moved from $HEAD_SHA to $CURRENT_SHA; the run for the new head decides."
