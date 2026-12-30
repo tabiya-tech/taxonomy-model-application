@@ -30,11 +30,12 @@ and builds its occupation and skill search from it. The Compass Connect README l
 - **[Backend](backend)**: Explore the Backend directory for detailed insights about the backend Node.js project.
 - **[Authentication](auth.md)**: Explore the Authentication document for detailed insights about the authentication mechanism.
 - **[Locales](locales)**: Explore the Locales directory for detailed insights about the locales used in the project.
-- **[Contribution Guidelines](#contribution-guidelines)**: Help us improve the project by contributing to various aspects.
-- **[Deployment Guidelines](#deployment-guidelines)**: Help us improve the project by contributing to various aspects.
 - **[Getting Started](#getting-started)**: Easy steps to set up your environment and start contributing.
+- **[Contribution Guidelines](#contribution-guidelines)**: Help us improve the project by contributing to various aspects.
+- **[Deployment Guidelines](#deployment-guidelines)**: How the project is deployed.
 - **[License](#license)**: The project is licensed under MIT License.
-- **[@tabiya/prettier-config](%40tabiya%2Fprettier-config)**: The configuration for [prettier](#code-formatting).
+- **[@tabiya/prettier-config](%40tabiya%2Fprettier-config)**: The configuration for [prettier](CONTRIBUTING.md#code-style--testing).
+
 ## Architecture Overview
 The image below shows a high level overview of the solution architecture of the Taxonomy Model App.
 
@@ -42,110 +43,21 @@ The image below shows a high level overview of the solution architecture of the 
 
 There is a more detailed architecture diagram in the [IaC Readme](iac/README.md).
 
-## Why Contribute?
+## Getting Started
 
-- **Make an Impact:** Your contributions will directly improve the user experience and functionality of our platform.
-- **Help achieve our goals:** Help improve the lives of individuals by assisting in our goal of provide access to labor market taxonomy data that is critical to job availability in lower and middle income countries
+To work with this repository you should have a system with a bash compatible terminal (linux, macOS, cygwin) as most of the scripts are written for bash and will not work on windows cmd or powershell.
 
-## Ways to Contribute
-
-1. **Reporting Issues:** If you encounter bugs or have suggestions, don't hesitate to open an issue on GitHub. Your feedback is valuable.
-2. **Code Contributions:** Help us enhance the codebase by submitting pull requests. 
-3. **Write/Improve Tests:** We are aiming at 100% code coverage for our code. You can help us achieve this goal by writing/improving tests.
-4. **Documentation:** Improve project documentation by submitting pull requests. Clear documentation is crucial for new contributors.
-5. **Support:** Give the project a star on GitHub – your support encourages us to keep improving!
+1. Fork the repository and clone it to your local environment.
+2. Set up the subproject you want to work on, by following its README: [frontend](frontend/README.md), [backend](backend/README.md), [API specifications](api-specifications/readme.md), [locales](locales/README.md) or [IaC](iac/README.md).
+3. Follow the [Contributing guide](CONTRIBUTING.md) to make your change, run the checks and open a pull request.
 
 ## Contribution Guidelines
 
-🎉 Thank you for considering contributing to the Taxonomy Model App! 🎉
+Contributions are welcome: bug reports, feature ideas, documentation improvements, tests, and code! They help provide access to labor market taxonomy data in lower and middle income countries.
 
-### Code Quality
-
-We aim to achieve the following metrics on SonarCloud:
-
-- **Code Coverage**: 100%
-- **Bugs**: 0
-- **Security Rating**: A
-- **Reliability Rating**: A
-- **Maintainability Rating**: A
-- **Security Hotspots Reviewed**: 100%
-
-
-> Note: To run sonarcloud analysis locally you need to do the following:
-> 1. set the SONAR_TOKEN environment variable to your sonarcloud token
-> 2. ensure you have installed the sonar-scanner cli tool by running the following command at the projects root directory:
->   ```bash
->    yarn install
->    ```
-> 3. run the sonarcloud the following command:
->    ```bash
->    yarn run sonar:local
->    ```
-   
-### **Code Formatting**
-
-We follow the **[Prettier](https://prettier.io/)** code formatting guidelines to make sure the code is properly formatted in a uniform way.
-
-You can find the configuration in the **[.prettierrc.json](@tabiya/prettier-config/.prettierrc.json)** file.
-
-> **Note:**  
-For Intellij IDEA, if you make any changes to the prettier config file, you many have to restart your IDE to make sure the changes are applied, before you can format the code using the IDE's formatting function.
-
-### Secret Scanning
-
-A pre-commit hook scans the staged changes with **[gitleaks](https://github.com/gitleaks/gitleaks)** and aborts the
-commit when it finds a secret, e.g. an API key or a cloud credential. Enable it once per clone:
-
-1. Install gitleaks 8.25.0 or later, e.g. `brew install gitleaks`, see [installing](https://github.com/gitleaks/gitleaks#installing).
-2. Point git to the hooks of the repository, at the project's root directory:
-   ```bash
-   git config core.hooksPath .githooks
-   ```
-
-The rules are configured in [.gitleaks.toml](.gitleaks.toml). A false positive is silenced there, or by adding its
-fingerprint to [.gitleaksignore](.gitleaksignore). Never bypass the hook with `--no-verify` to commit a real secret: a
-secret that was committed must be rotated, even if the commit is removed later.
-
-To scan the whole history of the repository, run `gitleaks git` at the project's root directory.
-
-### Conventional Commits
-
-Please follow the **[Conventional Commits](https://www.conventionalcommits.org/)** format for your commit messages.
-
-### Guidelines for Readable BDD Testing
-
-To contribute to our 100% code coverage goal, refer to our "Guidelines for Readable BDD Testing" in the **[testing-guidelines.md](testing-guidelines.md)**
-
-### Guidelines for Log assertions
-To ensure component stability, refer to our "Guidelines for log assertions" in the **[log-assertions-guidelines.md](log-assertions-guidelines.md)**
-### Guidelines for Snapshot Testing 
-
-To ensure component stability, refer to our "Snapshot Testing Guidelines" in the **[snapshot-testing-guidelines.md](snapshot-testing-guidelines.md)**
-
-## Getting Started
-To work with this repository you should have a system with a bash compatible terminal (linux, macOS, cygwin) as most of the scripts are written for bash and will not work on windows cmd or powershell. 
-
-1. Fork the repository and clone it to your local environment.
-
-2. Create a new branch for your changes.
-
-3. After making your changes, ensure the code is clean, properly formatted and passes all tests.
-
-    You can use the provided script, `run-before-merge.sh`, for assistance. This script performs checking of the code formatting, linting, building, and testing on the subprojects of the repository. The script also supports running sonarcloud analysis locally for the current branch and checks if it passes the quality gates. To run it, use the following command:
-    
-    ```bash
-    ./run-before-merge.sh
-    ```
-   
-   If you get any errors, fix them before proceeding.
-
-4. Commit them, and push to your fork.
-
-5. Use descriptive commit messages following [Conventional Commits](https://www.conventionalcommits.org/en/v1.0.0/).
-
-6. Open a pull request to our main branch.
-
-Happy contributing! 🚀
+- Read [CONTRIBUTING.md](CONTRIBUTING.md) for how to report issues, set up locally, run checks, and open a pull request.
+- Please follow our [Code of Conduct](CODE_OF_CONDUCT.md) when participating in this project.
+- To report a security vulnerability, follow our [Security Policy](SECURITY.md) instead of opening a public issue.
 
 ## Deployment Guidelines
 

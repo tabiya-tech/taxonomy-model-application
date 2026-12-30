@@ -3,3 +3,6 @@
 /.scannerwork/
 /iac/node_modules/
 .env
+
+# Python bytecode of the commit-msg hook and its tests
+__pycache__/

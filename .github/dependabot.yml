@@ -1,0 +1,75 @@
+# Dependabot version updates for the Taxonomy Model App, set up like job-postings' and compass-connect's.
+# Runs weekly, groups minor and patch updates into one PR per ecosystem, and
+# waits 7 days (cooldown) before proposing a new release. Security updates
+# skip the cooldown and are not grouped, so each one gets its own PR and its
+# own Jira ticket.
+# https://docs.github.com/code-security/dependabot/working-with-dependabot/dependabot-options-reference
+
+version: 2
+updates:
+  # Subprojects (Yarn, handled by the npm ecosystem)
+  - package-ecosystem: "npm"
+    directories:
+      - "/"
+      - "/api-specifications"
+      - "/backend"
+      - "/frontend"
+      - "/locales"
+      - "/pipeline/scripts"
+    schedule:
+      interval: "weekly"
+      day: "sunday"
+      time: "18:00"
+      timezone: "UTC"
+    cooldown:
+      default-days: 7
+    groups:
+      minor-and-patch:
+        update-types: ["minor", "patch"]
+    open-pull-requests-limit: 5
+    labels: ["dependencies"]
+    commit-message:
+      prefix: "build"
+      include: "scope"
+
+  # Infrastructure (Pulumi, Yarn). `@pulumi/pulumi` is also pinned in the `resolutions` of iac/package.json and both
+  # entries must change together (see the Gotchas in iac/README.md), so its version updates are done by hand.
+  # Security updates are still opened.
+  - package-ecosystem: "npm"
+    directory: "/iac"
+    schedule:
+      interval: "weekly"
+      day: "sunday"
+      time: "18:00"
+      timezone: "UTC"
+    cooldown:
+      default-days: 7
+    groups:
+      minor-and-patch:
+        update-types: ["minor", "patch"]
+    ignore:
+      - dependency-name: "@pulumi/pulumi"
+        update-types: ["version-update:semver-major", "version-update:semver-minor", "version-update:semver-patch"]
+    open-pull-requests-limit: 5
+    labels: ["dependencies"]
+    commit-message:
+      prefix: "build"
+      include: "scope"
+
+  - package-ecosystem: "github-actions"
+    directory: "/"
+    schedule:
+      interval: "weekly"
+      day: "sunday"
+      time: "18:00"
+      timezone: "UTC"
+    cooldown:
+      default-days: 7
+    groups:
+      minor-and-patch:
+        update-types: ["minor", "patch"]
+    open-pull-requests-limit: 5
+    labels: ["dependencies"]
+    commit-message:
+      prefix: "ci"
+      include: "scope"

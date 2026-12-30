@@ -1,0 +1,39 @@
+name: PR Title Check
+
+# Validates that every pull request title follows Conventional Commits v1.0.0.
+# Because this repository squash-merges PRs, the PR title becomes the commit
+# message on main.
+#
+# The rules live in .githooks/commit-msg, which is also the local commit-msg
+# hook, so the local and CI checks cannot drift apart.
+#
+# Security notes:
+# - Uses `pull_request` (fork PRs get no secrets) with a read-only token.
+# - Checks out only .githooks/ and does not persist credentials. Like the other
+#   CI workflows, this runs the PR's own copy of the code, so changes to the
+#   validator show up in the PR diff.
+# - Passes the PR title exclusively via an environment variable to prevent
+#   shell / expression injection.
+
+on:
+  pull_request:
+    types: [opened, edited, reopened, synchronize]
+
+permissions:
+  contents: read
+
+jobs:
+  validate-pr-title:
+    name: Validate PR title
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out the validator
+        uses: actions/checkout@v4
+        with:
+          sparse-checkout: .githooks
+          persist-credentials: false
+
+      - name: Validate Conventional Commits PR title
+        env:
+          PR_TITLE: ${{ github.event.pull_request.title }}
+        run: python3 .githooks/commit-msg --title="$PR_TITLE"

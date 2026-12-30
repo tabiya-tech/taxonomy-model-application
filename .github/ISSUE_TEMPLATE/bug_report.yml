@@ -1,0 +1,51 @@
+name: Bug report
+description: Report something that isn't working as expected
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for taking the time to report a bug! Please share as much detail as you can so we can reproduce and fix it.
+
+        **Found a security vulnerability?** Please don't report it here. Follow our [security policy](https://github.com/tabiya-tech/taxonomy-model-application/blob/main/SECURITY.md) instead.
+
+  - type: dropdown
+    id: area
+    attributes:
+      label: Area
+      description: Which part of the Taxonomy Model App does this affect?
+      options:
+        - Frontend
+        - Backend / REST API
+        - API specifications
+        - Locales
+        - Import / Export (CSV)
+        - Infrastructure (IaC)
+        - Documentation
+        - Not sure / Other
+
+  - type: textarea
+    id: description
+    attributes:
+      label: What happened?
+      description: Describe the bug and what you expected to happen instead.
+    validations:
+      required: true
+
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      description: How can we reproduce this issue?
+      placeholder: |
+        1. Go to '...'
+        2. Click on '...' or send a request to '...'
+        3. See error
+    validations:
+      required: true
+
+  - type: textarea
+    id: context
+    attributes:
+      label: Additional context
+      description: Add any relevant logs, screenshots, request/response payloads, browser, or OS.
